@@ -179,10 +179,8 @@ publish/
 
 # Publish Web Output
 *.[Pp]ublish.xml
-*.azurePubxml
 # Note: Comment the next line if you want to checkin your web deploy settings,
 # but database connection strings (with potential passwords) will be unencrypted
-*.pubxml
 *.publishproj
 
 # Microsoft Azure Web App publish settings. Comment the next line if you want to
@@ -234,8 +232,6 @@ ClientBin/
 *.dbmdl
 *.dbproj.schemaview
 *.jfm
-*.pfx
-*.publishsettings
 orleans.codegen.cs
 
 # Including strong name files can present a security risk
@@ -359,96 +355,128 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# =====================================================================
+# Project-specific rules (folder-name independent: .NET, Python,
+# Flutter, React, Next.js)
+# =====================================================================
 
-# Meeee
+# --- Build output / artifacts ---
 wwwroot/
-[Ll]og/
-[Ll]ogs/
-!Frontend/lib/features/log/
 [Aa]ttachments/
-*.txt
-*.xml
-*.ruleset
-
-# Build output / NuGet artifacts
 Nupkg/
 
+# --- Log folders and log files ---
+[Ll]og/
+[Ll]ogs/
+logs/
+*.log
 
-.env.local
+# --- Flutter / Dart ---
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+.flutter-plugins
+.flutter-plugins-dependencies
+.fvm/
+*.iml
+.idea/
+.vscode/
 
-# ---- AI Body additions ----
-# Keep files the root rules above would otherwise drop (they are required to build the apps)
+# --- Android / iOS ---
+.gradle/
+.cxx/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+DerivedData/
+Pods/
+.symlinks/
+*.xcuserstate
+
+# --- Unity ---
+[Ll]ibrary/
+[Tt]emp/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+.utmp/
+/[Oo]utput/
+/[Oo]utput_android/
+*.unitypackage
+*.unityproj
+*.booproj
+*.svd
+*.mdb
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+*.stackdump
+crashlytics-build.properties
+.DS_Store
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage/
+*.egg-info/
+.eggs/
+site-packages/
+pip-wheel-metadata/
+dist/
+build/
+*.py.typed
+
+# --- Node.js / React / Next.js ---
+node_modules/
+**/node_modules/
+.next/
+.turbo/
+.vercel/
+.parcel-cache/
+.eslintcache
+*.tsbuildinfo
+next-env.d.ts
+out/
+coverage/
+
+# --- Exceptions to global *.txt / *.xml ignores (must stay after them) ---
 !*.csproj
 !*.props
 !NuGet.Config
-!Frontend/**/*.xml
-!Frontend/**/CMakeLists.txt
-!Frontend/**/*.txt
-!Backend/**/*.resx
-!Backend/(docs)/**
-!Backend/lib/
-!Backend/lib/*.dll
-!Backend/Presentation.Api/*.json
+!*.resx
+!requirements*.txt
+!CMakeLists.txt
+!**/CMakeLists.txt
+!robots.txt
+!AndroidManifest.xml
+!**/AndroidManifest.xml
+!**/res/**/*.xml
 
-# Flutter / Android / web build output and local machine files
-Frontend/build/
-Frontend/.dart_tool/
-Frontend/.flutter-plugins-dependencies
-Frontend/.idea/
-Frontend/android/.gradle/
-Frontend/android/local.properties
-Frontend/android/key.properties
-Frontend/build/symbols/
-Frontend/android/**/*.jks
-Frontend/android/**/*.keystore
-Frontend/android/captures/
-Frontend/android/app/debug/
-Frontend/android/app/profile/
-Frontend/android/app/release/
-node_modules/
-**/node_modules/
+# --- Source folders that merely share a name with ignored log folders ---
+!**/src/**/log/
+!**/src/**/Log/
+!**/lib/**/log/
+!**/lib/**/Log/
 
-# Secrets and local settings
-.env
-*.pem
-secrets.json
-api-dev.log
-Backend/api-dev.log
-
-# Design folder: only design/html is tracked
-design/*
-!design/html/
-!design/html/**
-
-# Source folders that merely share a name with ignored log folders
-!Frontend/lib/**/log/
-!Frontend/lib/**/Log/
-!Backend/**/Log/
-
-# Machine-local secrets and settings (never commit)
-appsettings.Local.json
-**/appsettings.Local.json
-
-# Claude Code machine-local overrides
-Backend/.claude/settings.local.json
-
-Backend/.env.stg
-Backend/.env.prd
-
-# Android
-*.apk
-*.aab
-*.keystore
-*.jks
-local.properties
-/app/manualbuild/
-.gradle/
-/build/
-/app/build/
-.idea/
-/captures/
-.externalNativeBuild/
-.cxx/
-
-# Project XML files must be tracked
-!*.xml
+# --- Project layout: local-only extras and release outputs ---
+/Resource/
+/APK/
+/Release/
