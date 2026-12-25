@@ -95,7 +95,7 @@ public class SnakeGameTest {
         Cell head = edge.body().get(0);
         assertEquals(SnakeGame.State.PLAYING, edge.state());
         assertTrue("head stays unwrapped", head.x < 0);
-        assertEquals(SnakeGame.COLS + head.x, head.wrapped(SnakeGame.COLS, SnakeGame.ROWS).x);
+        assertEquals(Arena.STAGE_ONE.cols + head.x, head.wrapped(Arena.STAGE_ONE.cols, Arena.STAGE_ONE.rows).x);
     }
 
     @Test
@@ -193,20 +193,20 @@ public class SnakeGameTest {
 
     /** خلبان خودکار: کوتاه‌ترین راه روی برد دوره‌ای بدون برخورد به بدن. */
     private void stepToward(Cell target) {
-        Cell start = game.body().get(0).wrapped(SnakeGame.COLS, SnakeGame.ROWS);
-        boolean[][] blocked = new boolean[SnakeGame.COLS][SnakeGame.ROWS];
+        Cell start = game.body().get(0).wrapped(Arena.STAGE_ONE.cols, Arena.STAGE_ONE.rows);
+        boolean[][] blocked = new boolean[Arena.STAGE_ONE.cols][Arena.STAGE_ONE.rows];
         for (Cell cell : game.body()) {
-            Cell at = cell.wrapped(SnakeGame.COLS, SnakeGame.ROWS);
+            Cell at = cell.wrapped(Arena.STAGE_ONE.cols, Arena.STAGE_ONE.rows);
             blocked[at.x][at.y] = true;
         }
-        Direction[][] first = new Direction[SnakeGame.COLS][SnakeGame.ROWS];
+        Direction[][] first = new Direction[Arena.STAGE_ONE.cols][Arena.STAGE_ONE.rows];
         ArrayDeque<Cell> queue = new ArrayDeque<>();
         queue.add(start);
         while (!queue.isEmpty()) {
             Cell from = queue.poll();
             for (Direction direction : Direction.values()) {
                 if (from.equals(start) && direction == game.direction().opposite()) continue;
-                Cell next = from.move(direction).wrapped(SnakeGame.COLS, SnakeGame.ROWS);
+                Cell next = from.move(direction).wrapped(Arena.STAGE_ONE.cols, Arena.STAGE_ONE.rows);
                 if (blocked[next.x][next.y] || first[next.x][next.y] != null) continue;
                 first[next.x][next.y] = from.equals(start) ? direction : first[from.x][from.y];
                 queue.add(next);

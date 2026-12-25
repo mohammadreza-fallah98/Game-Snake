@@ -159,6 +159,20 @@ blender -b --factory-startup -P tools/blender/make_models.py -- app/src/main/ass
 
 **Files:** `scene/SoundCues.java` · `audio/GameAudio.java` · `tools/audio/make_sounds.py`
 
+### ۱۱-۸. مرحله‌ها و محیط‌ها
+- `game/Stage` قواعد عددی هر مرحله و `game/Arena` اندازه‌ی زمین و محاسبات دوره‌ای را می‌دهد؛ هیچ جا اندازه‌ی ثابت فرض نشود (`game.arena()`).
+- `BodyPath`، `CameraRig` و `SceneComposer` اندازه را از `Arena` می‌گیرند؛ فاصله‌ی دوربین بالا با تغییر زمین دوباره حساب می‌شود.
+- `scene/Theme` ظاهر هر مرحله است (رنگ‌ها، طرح زمین، نور، مدل‌ها)؛ `GameRenderer` آن را به uniformهای `ground.frag`، `sky.frag` و `lit.frag` می‌دهد. مدل‌های `prop_*` و `obstacle_*` سفیدند و رنگ محیط می‌گیرند.
+- طرح‌های زمین باید دوره‌ای به اندازه‌ی زمین باشند تا روی مرز درز نیفتد.
+- افزودن مرحله: `Stage.COUNT`، یک `Theme`، نام در هر دو `strings.xml` و `ui/StageText`.
+
+**Files:** `game/Stage.java` · `game/Arena.java` · `scene/Theme.java` · `ui/StageText.java`
+
+### ۱۱-۹. موجودات متحرک
+`Rival` (کبری) و `Badger` (گورکن) کلاس جدا دارند چون قاعده‌ی برخوردشان با آیتم‌ها فرق دارد. گورکن به سمت شکار می‌رود و تنها موجودی است که روی بدن مار بازیکن می‌پرد؛ برش بدن از همان `shrink` انجام می‌شود تا میان‌یابی دم درست بماند.
+
+**Files:** `game/Rival.java` · `game/Badger.java`
+
 ## ۱۲. قرارداد API
 ندارد.
 
@@ -166,10 +180,10 @@ blender -b --factory-startup -P tools/blender/make_models.py -- app/src/main/ass
 برنامه هیچ مجوز اندرویدی و دسترسی شبکه ندارد و داده‌ی شخصی جمع نمی‌کند.
 
 ## ۱۴. داده
-SharedPreferences با نام `snake`: `best_score_1` تا `best_score_5` (رکورد هر سطح)، `level` (سطح) و `muted` (قطع صدا). کلید قدیمی `best_score` رکورد سطح ۳ حساب می‌شود.
+SharedPreferences با نام `snake`: `best_score_1` تا `best_score_5` (رکورد هر سطح)، `level` (سطح)، `stage` (محل ادامه)، `unlocked_stage` و `muted` (قطع صدا) و `language` (پیش‌فرض `fa`؛ خالی = زبان گوشی، `en`). کلید قدیمی `best_score` رکورد سطح ۳ حساب می‌شود.
 
 ## ۱۵. Cross-cutting
-- **زبان:** `res/values/strings.xml` (انگلیسی) و `res/values-fa/strings.xml`؛ اعداد با `NumberFormat` زبان گوشی.
+- **زبان:** `res/values/strings.xml` (انگلیسی) و `res/values-fa/strings.xml`. انتخاب کاربر در `MainActivity.attachBaseContext` با `ui/AppLanguage` اعمال می‌شود (`Locale.setDefault` برای اعداد)؛ با تغییر زبان، `recreate` می‌شود و `GameSession` با `onRetainNonConfigurationInstance` حفظ می‌ماند. تقسیم زبان در app bundle خاموش است.
 - **دسترس‌پذیری:** دکمه‌ها `contentDescription` دارند؛ اگر انیمیشن‌های سیستم خاموش باشند لرزش دوربین حذف می‌شود.
 - **لبه‌ی صاف:** MSAA ×4 با fallback.
 
@@ -194,7 +208,7 @@ SharedPreferences با نام `snake`: `best_score_1` تا `best_score_5` (رک�
 gradle :app:testDebugUnitTest
 ```
 
-۷۴ تست JVM برای قواعد، آیتم‌ها و سطح‌ها، جهش و ترمز و مار دشمن، مسیر بدن، دوربین، ماتریس‌ها، فایل‌های مدل و صدا، انتخاب صدا و معنای ورودی‌ها. نام‌گذاری: `subject_expectedBehaviour`. رسم OpenGL و لایه‌ی UI تست خودکار ندارند (§۲۲).
+۸۸ تست JVM برای قواعد، مرحله‌ها، آیتم‌ها و سطح‌ها، جهش و ترمز و مار دشمن، مسیر بدن، دوربین، ماتریس‌ها، فایل‌های مدل و صدا، انتخاب صدا و معنای ورودی‌ها. نام‌گذاری: `subject_expectedBehaviour`. رسم OpenGL و لایه‌ی UI تست خودکار ندارند (§۲۲).
 
 ## ۱۹. Build و استقرار
 
@@ -234,6 +248,8 @@ gradle -I tools/gradle/mirror.init.gradle :app:assembleDebug
 
 | تاریخ | تغییر | breaking؟ |
 |---|---|---|
+| 2026-12-25 | انتخاب زبان در برنامه و گورکن عسل‌خوار | خیر |
+| 2026-12-25 | ۲۰ مرحله‌ی زمان‌دار، زمین متغیر، مانع ثابت، محیط‌ها و رادار ثابت | خیر |
 | 2026-12-25 | جهش و ترمز در نمای بالا و مار دشمن | خیر |
 | 2026-12-25 | شیشه‌های جادویی، خطرها، جایزه‌های متحرک، پنج سطح و تنظیمات؛ رکورد هر سطح جدا | خیر |
 | 2026-12-25 | افزودن توقف و `deploy-android.bat` | خیر |

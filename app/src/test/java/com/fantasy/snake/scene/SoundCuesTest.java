@@ -34,6 +34,10 @@ public class SoundCuesTest {
         assertEquals(SoundCues.Sound.DASH, of(GameEvent.Type.DASH, (ItemType) null));
         assertEquals(SoundCues.Sound.BRAKE, of(GameEvent.Type.BRAKE, (ItemType) null));
         assertEquals(SoundCues.Sound.HISS, of(GameEvent.Type.RIVAL_APPEARED, (ItemType) null));
+        assertEquals(SoundCues.Sound.FANFARE, of(GameEvent.Type.STAGE_CLEARED, (ItemType) null));
+        assertEquals(SoundCues.Sound.TICK, of(GameEvent.Type.TIME_WARNING, (ItemType) null));
+        assertEquals(SoundCues.Sound.GROWL, of(GameEvent.Type.BADGER_APPEARED, (ItemType) null));
+        assertEquals(SoundCues.Sound.CHOMP, of(GameEvent.Type.BADGER_BIT, (ItemType) null));
     }
 
     @Test

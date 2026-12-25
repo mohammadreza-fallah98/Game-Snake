@@ -657,27 +657,242 @@ def prize_star():
     return tilt(parts, -40)
 
 
-# ---------------------------------------------------------------- the rival: a small red and black viper
+# ---------------------------------------------------------------- the rival: a cobra reared up with its hood open
 
-def rival_head():
+def cobra():
+    """Front of the snake, rising from the origin so the game can turn it on the spot toward the player."""
     red = rgba(0.95, 0.07, 0.05)
     black = rgba(0.07, 0.05, 0.09)
+    cream = rgba(1.0, 0.85, 0.45)
+    lean = math.radians(34)  # the hood leans back so it also reads from above
 
-    def skin(v):
-        if v.z < 0.24 or v.y < -0.20 or (v.z > 0.42 and abs(v.x) < 0.11):
+    def banded(v):
+        return red if int(v.z * 9) % 2 == 0 else black
+
+    neck = [(0, -0.22, 0.18), (0, -0.04, 0.25), (0, 0.02, 0.46), (0, 0.01, 0.70), (0, 0.05, 0.95), (0, 0.17, 1.08)]
+    parts = [tube(neck, [0.19, 0.18, 0.16, 0.14, 0.13, 0.12], banded, 14)]
+
+    center = Vector((0, 0.0, 0.72))
+
+    def tilted(x, y, z):
+        """A point given relative to the hood centre, leaned back around X."""
+        return center + Vector((x, y * math.cos(lean) - z * math.sin(lean), y * math.sin(lean) + z * math.cos(lean)))
+
+    def hood_shape(d, p):
+        # wide near the top, narrowing into the neck below
+        x, y, z = p.x - center.x, p.y - center.y, p.z - center.z
+        x *= 1.0 + 0.30 * max(-1.0, min(1.0, z / 0.42))
+        return tilted(x, y, z)
+
+    def hood_color(v):
+        front = (v - center).dot(Vector((0, math.cos(lean), math.sin(lean)))) > 0
+        if abs(v.x) > 0.41:
             return red
-        return black
+        return cream if front and abs(v.x) < 0.25 else black
 
-    parts = [ellipsoid((0, 0.02, 0.33), (0.42, 0.54, 0.31), skin, 32, 22, head_shape)]
+    parts.append(ellipsoid(center, (0.52, 0.09, 0.45), hood_color, 32, 22, hood_shape))
     for s in (-1, 1):
-        eye = Vector((s * 0.235, 0.17, 0.535))
-        parts.append(ellipsoid(eye, (0.11, 0.11, 0.11), rgba(1.0, 0.86, 0.08), 16, 12))
-        look = Vector((s * 0.30, 0.82, 0.48)).normalized()
-        parts.append(ellipsoid(eye + look * 0.098, (0.022, 0.022, 0.072), BLACK, 8, 10))
-        brow = [eye + Vector((s * x, y, z)) for x, y, z in ((-0.12, 0.11, 0.07), (0.02, 0.05, 0.14), (0.12, -0.05, 0.14))]
-        parts.append(tube(brow, [0.028, 0.048, 0.024], red, 8))
-        fang = head_surface(math.radians(s * 19), math.radians(-16), 1.02)
-        parts.append(tube([fang, fang + Vector((0, 0.04, -0.15))], [0.040, 0.004], WHITE, 8))
+        # the spectacle marks of a cobra, on both faces
+        for y in (-0.10, 0.10):
+            parts.append(ellipsoid(tilted(s * 0.24, y, 0.10), (0.095, 0.030, 0.095), cream, 12, 8))
+            parts.append(ellipsoid(tilted(s * 0.24, y * 1.25, 0.10), (0.048, 0.022, 0.048), red, 10, 8))
+
+    head = Vector((0, 0.27, 1.10))
+
+    def skull(v):
+        return red if v.z > head.z + 0.09 and abs(v.x) < 0.06 else black
+
+    parts.append(ellipsoid(head, (0.20, 0.27, 0.14), skull, 22, 16))
+    for s in (-1, 1):
+        eye = head + Vector((s * 0.12, 0.12, 0.08))
+        parts.append(ellipsoid(eye, (0.065, 0.065, 0.065), rgba(1.0, 0.86, 0.08), 12, 10))
+        parts.append(ellipsoid(eye + Vector((s * 0.02, 0.05, 0.015)), (0.016, 0.020, 0.045), BLACK, 8, 8))
+        fang = head + Vector((s * 0.08, 0.22, -0.07))
+        parts.append(tube([fang, fang + Vector((0, 0.03, -0.13))], [0.028, 0.003], WHITE, 8))
+    tongue = rgba(1.0, 0.18, 0.35)
+    parts.append(tube([head + Vector((0, 0.26, -0.05)), head + Vector((0, 0.40, -0.07))], [0.020, 0.016], tongue, 6))
+    for s in (-1, 1):
+        parts.append(tube([head + Vector((0, 0.39, -0.07)), head + Vector((s * 0.055, 0.50, -0.06))],
+                          [0.014, 0.003], tongue, 6))
+    return parts
+
+
+# ---------------------------------------------------------------- stage scenery (white parts take the theme tint)
+
+def shade(k=1.0):
+    return rgba(k, k, k, 1.0)
+
+
+def lump(v):
+    return shade(0.82 + 0.18 * ((int(v.x * 9) + int(v.y * 9) + int(v.z * 9)) % 2))
+
+
+def trunk(height, radius, color=rgba(0.42, 0.27, 0.15), lean=0.0):
+    return tube([(0, 0, 0), (lean * 0.5, 0, height * 0.55), (lean, 0, height)],
+                [radius, radius * 0.8, radius * 0.65], color, 8)
+
+
+def jagged(amount, seed):
+    rng = random.Random(seed)
+    jitter = {}
+
+    def deform(d, p):
+        key = (round(d.x, 2), round(d.y, 2), round(d.z, 2))
+        k = jitter.setdefault(key, 1.0 + rng.uniform(-amount, amount))
+        return Vector((p.x * k, p.y * k, max(0.02, p.z * (1.0 + (k - 1.0) * 0.6))))
+    return deform
+
+
+def prop_rock():
+    return [ellipsoid((0, 0, 0.26), (0.42, 0.36, 0.30), lump, 9, 7, jagged(0.22, 3), smooth=False),
+            ellipsoid((0.30, -0.18, 0.12), (0.18, 0.16, 0.14), lump, 7, 5, jagged(0.2, 4), smooth=False)]
+
+
+def obstacle_rock():
+    return [ellipsoid((0, 0, 0.34), (0.46, 0.44, 0.40), lump, 10, 8, jagged(0.18, 11), smooth=False),
+            ellipsoid((0.12, 0.08, 0.68), (0.22, 0.20, 0.18), lump, 8, 6, jagged(0.2, 12), smooth=False),
+            ellipsoid((-0.24, -0.20, 0.16), (0.22, 0.20, 0.18), lump, 8, 6, jagged(0.2, 13), smooth=False)]
+
+
+def obstacle_block():
+    def box(half, bottom, top, color):
+        square = [(-half, bottom), (half, bottom), (half, top), (-half, top)]
+        return prism(square, half, -half, color)
+
+    return [box(0.43, 0.02, 0.72, shade(0.9)), box(0.46, 0.02, 0.12, shade(0.6)), box(0.46, 0.64, 0.76, shade(1.0)),
+            box(0.20, 0.76, 0.86, shade(0.7))]
+
+
+def prop_pine():
+    parts = [trunk(0.5, 0.11)]
+    for base, radius, top in ((0.35, 0.55, 1.05), (0.75, 0.43, 1.40), (1.12, 0.30, 1.72)):
+        parts.append(tube([(0, 0, base), (0, 0, top)], [radius, 0.01], shade(0.85 + base * 0.1), 10, smooth=False))
+    return parts
+
+
+def prop_palm():
+    parts = [trunk(1.45, 0.12, lean=0.22)]
+    top = Vector((0.22, 0, 1.45))
+    for i in range(7):
+        a = 2 * math.pi * i / 7
+        out = Vector((math.cos(a), math.sin(a), 0))
+        side = Vector((-math.sin(a), math.cos(a), 0)) * 0.17
+        parts.append(blade(top, top + out * 0.75 + Vector((0, 0, -0.22)), side, shade(0.8 + 0.2 * (i % 2)), 0.18))
+    for x, y in ((0.10, 0.08), (-0.08, -0.06)):
+        parts.append(ellipsoid(top + Vector((x, y, -0.09)), (0.09, 0.09, 0.09), rgba(0.45, 0.25, 0.10), 8, 6))
+    return parts
+
+
+def prop_cactus():
+    parts = [tube([(0, 0, 0), (0, 0, 0.9), (0, 0, 1.25), (0, 0, 1.36)], [0.19, 0.19, 0.17, 0.02], shade(), 9, smooth=False)]
+    for s, z in ((-1, 0.55), (1, 0.75)):
+        arm = [(0, 0, z), (s * 0.34, 0, z), (s * 0.40, 0, z + 0.40), (s * 0.40, 0, z + 0.50)]
+        parts.append(tube(arm, [0.11, 0.12, 0.10, 0.01], shade(0.88), 8, smooth=False))
+    parts.append(ellipsoid((0, 0, 1.38), (0.08, 0.08, 0.06), rgba(1.0, 0.35, 0.55), 8, 6))
+    return parts
+
+
+def prop_dead_tree():
+    parts = [trunk(1.05, 0.13, shade(0.9), 0.05)]
+    for start, end in (((0.02, 0, 0.62), (0.45, 0.05, 1.08)), ((0.03, 0, 0.86), (-0.40, -0.05, 1.30)),
+                       ((0.05, 0, 1.02), (0.22, -0.08, 1.55)), ((-0.20, -0.03, 1.08), (-0.45, 0.10, 1.12))):
+        parts.append(tube([start, end], [0.055, 0.008], shade(0.8), 6))
+    return parts
+
+
+def prop_blossom():
+    parts = [trunk(0.85, 0.12, lean=0.08)]
+    for x, y, z, r in ((0.08, 0.0, 1.15, 0.42), (-0.25, 0.12, 1.00, 0.28), (0.38, -0.10, 0.98, 0.26),
+                       (0.05, -0.15, 1.46, 0.26)):
+        parts.append(ellipsoid((x, y, z), (r, r, r * 0.85), lump, 12, 9, jagged(0.12, int(r * 100))))
+    return parts
+
+
+def prop_lollipop():
+    parts = [tube([(0, 0, 0), (0, 0, 0.95)], [0.055, 0.055], rgba(1.0, 0.98, 0.95), 8)]
+
+    def swirl(v):
+        a = math.atan2(v.z - 1.30, v.x) + math.hypot(v.x, v.z - 1.30) * 9
+        return shade() if int(a * 1.6) % 2 == 0 else rgba(1.0, 0.97, 0.98)
+
+    parts.append(ellipsoid((0, 0, 1.30), (0.42, 0.13, 0.42), swirl, 28, 18))
+    return parts
+
+
+def prop_coral():
+    parts = []
+    for x, y, height, k in ((0.0, 0.0, 0.95, 1.0), (0.22, 0.10, 0.65, 0.85), (-0.24, -0.05, 0.72, 0.9), (0.05, -0.22, 0.45, 0.75)):
+        mid = (x * 1.4, y * 1.4, height * 0.6)
+        tip = (x * 1.9 + 0.06, y * 1.9, height)
+        parts.append(tube([(x * 0.5, y * 0.5, 0), mid, tip], [0.09, 0.07, 0.055], shade(k), 8))
+        parts.append(ellipsoid(tip, (0.085, 0.085, 0.085), shade(1.0), 8, 6))
+        parts.append(tube([mid, (mid[0] + 0.16, mid[1] + 0.05, mid[2] + 0.16)], [0.05, 0.035], shade(k), 6))
+    return parts
+
+
+def prop_pillar():
+    parts = [tube([(0, 0, 0), (0, 0, 0.14)], [0.34, 0.34], shade(0.7), 8, smooth=False),
+             tube([(0, 0, 0.14), (0, 0, 1.25)], [0.21, 0.19], shade(0.95), 10, smooth=False),
+             tube([(0, 0, 1.25), (0, 0, 1.42)], [0.30, 0.30], shade(1.0), 8, smooth=False),
+             ellipsoid((0, 0, 1.58), (0.15, 0.15, 0.17), rgba(1.0, 0.92, 0.55), 10, 8)]
+    return parts
+
+
+def prop_snowman():
+    snow = shade(0.97)
+    parts = [ellipsoid((0, 0, 0.33), (0.36, 0.36, 0.34), snow, 16, 12),
+             ellipsoid((0, 0, 0.80), (0.25, 0.25, 0.24), snow, 14, 10),
+             ellipsoid((0, 0, 1.14), (0.18, 0.18, 0.17), snow, 12, 9),
+             tube([(0, 0.15, 1.14), (0, 0.36, 1.11)], [0.04, 0.004], rgba(1.0, 0.50, 0.08), 8),
+             tube([(0, 0, 1.27), (0, 0, 1.46)], [0.13, 0.12], rgba(0.75, 0.10, 0.15), 10, smooth=False),
+             tube([(0, 0, 1.27), (0, 0, 1.30)], [0.20, 0.20], rgba(0.75, 0.10, 0.15), 10, smooth=False)]
+    for s in (-1, 1):
+        parts.append(ellipsoid((s * 0.07, 0.16, 1.19), (0.028, 0.028, 0.028), BLACK, 8, 6))
+        parts.append(tube([(s * 0.22, 0, 0.84), (s * 0.52, 0, 1.02)], [0.028, 0.012], rgba(0.35, 0.22, 0.12), 6))
+    return parts
+
+
+def prop_pumpkin():
+    def ribs(d, p):
+        k = 1.0 + 0.09 * math.cos(math.atan2(d.y, d.x) * 8)
+        return Vector((p.x * k, p.y * k, p.z))
+
+    return [ellipsoid((0, 0, 0.30), (0.38, 0.38, 0.30), shade(), 32, 14, ribs),
+            tube([(0, 0, 0.56), (0.04, 0, 0.74)], [0.055, 0.035], rgba(0.25, 0.50, 0.15), 8)]
+
+
+# ---------------------------------------------------------------- the honey badger (+Y is forward)
+
+def honey_badger():
+    black = rgba(0.09, 0.08, 0.10)
+    white = rgba(0.90, 0.90, 0.87)
+
+    def coat(v):
+        return white if v.z > 0.45 - max(0.0, v.y - 0.3) * 0.2 else black
+
+    def head_coat(v):
+        return white if v.z > 0.52 else black
+
+    def snout(d, p):
+        if p.y > 0.45:
+            k = min(1.0, (p.y - 0.45) / 0.3)
+            p.x *= 1 - 0.45 * k
+            p.z = 0.42 + (p.z - 0.42) * (1 - 0.4 * k)
+        return p
+
+    parts = [ellipsoid((0, -0.08, 0.39), (0.31, 0.50, 0.24), coat, 24, 18),
+             ellipsoid((0, 0.46, 0.45), (0.23, 0.28, 0.19), head_coat, 20, 14, snout),
+             ellipsoid((0, 0.73, 0.40), (0.055, 0.04, 0.045), rgba(0.30, 0.18, 0.20), 10, 8),
+             tube([(0, -0.52, 0.42), (0, -0.70, 0.52), (0, -0.82, 0.66)], [0.12, 0.085, 0.03], black, 10)]
+    for s in (-1, 1):
+        parts.append(ellipsoid((s * 0.17, 0.36, 0.62), (0.07, 0.05, 0.07), black, 10, 8))
+        parts.append(ellipsoid((s * 0.11, 0.63, 0.50), (0.040, 0.036, 0.040), rgba(1.0, 0.35, 0.15), 10, 8))
+        for y in (0.22, -0.36):
+            parts.append(tube([(s * 0.20, y, 0.34), (s * 0.27, y + 0.02, 0.05)], [0.105, 0.085], black, 10))
+            for c in (-0.05, 0.0, 0.05):
+                base = Vector((s * 0.27 + c, y + 0.08, 0.04))
+                parts.append(tube([base, base + Vector((0, 0.11, -0.02))], [0.022, 0.003], white, 6))
+        parts.append(tube([(s * 0.05, 0.66, 0.36), (s * 0.055, 0.70, 0.28)], [0.022, 0.003], WHITE, 6))
     return parts
 
 
@@ -711,7 +926,21 @@ MODELS = [
     ("prize_mouse", mouse()),
     ("prize_butterfly", butterfly()),
     ("prize_star", prize_star()),
-    ("rival_head", rival_head()),
+    ("cobra", cobra()),
+    ("prop_rock", prop_rock()),
+    ("prop_pine", prop_pine()),
+    ("prop_palm", prop_palm()),
+    ("prop_cactus", prop_cactus()),
+    ("prop_dead_tree", prop_dead_tree()),
+    ("prop_blossom", prop_blossom()),
+    ("prop_lollipop", prop_lollipop()),
+    ("prop_coral", prop_coral()),
+    ("prop_pillar", prop_pillar()),
+    ("prop_snowman", prop_snowman()),
+    ("prop_pumpkin", prop_pumpkin()),
+    ("obstacle_rock", obstacle_rock()),
+    ("obstacle_block", obstacle_block()),
+    ("honey_badger", honey_badger()),
 ]
 
 
@@ -795,7 +1024,7 @@ def render_preview(collections):
             obj.rotation_euler = (0, 0, math.radians(148))
     camera = bpy.data.cameras.new("preview_camera")
     camera.type = "ORTHO"
-    camera.ortho_scale = 11.4
+    camera.ortho_scale = 14.0
     cam = bpy.data.objects.new("preview_camera", camera)
     scene.collection.objects.link(cam)
     cam.location = (0, -10, 4.2)
@@ -817,7 +1046,7 @@ def render_preview(collections):
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 24
     scene.render.resolution_x = 1500
-    scene.render.resolution_y = 1150
+    scene.render.resolution_y = 1400
     scene.render.filepath = PREVIEW_PATH
     bpy.ops.render.render(write_still=True)
 

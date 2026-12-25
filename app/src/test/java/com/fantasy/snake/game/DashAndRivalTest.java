@@ -132,7 +132,7 @@ public class DashAndRivalTest {
 
         for (float t = 0f; t < Rival.LIFE_SECONDS + 0.5f && game.rival() != null; t += 0.01f) {
             // مار بازیکن از سر راهش کنار می‌رود تا بازی زودتر تمام نشود
-            if (!game.isEmpty(game.head().move(game.direction()).wrapped(SnakeGame.COLS, SnakeGame.ROWS))) game.turnRight();
+            if (!game.isEmpty(game.head().move(game.direction()).wrapped(Arena.STAGE_ONE.cols, Arena.STAGE_ONE.rows))) game.turnRight();
             game.update(0.01f);
         }
 
@@ -158,8 +158,8 @@ public class DashAndRivalTest {
                     seen = live.rival();
                     assertNotNull(seen);
                     for (Cell cell : seen.body()) {
-                        Cell at = cell.wrapped(SnakeGame.COLS, SnakeGame.ROWS);
-                        assertTrue(ItemField.distance(at, live.head()) >= 6);
+                        Cell at = cell.wrapped(Arena.STAGE_ONE.cols, Arena.STAGE_ONE.rows);
+                        assertTrue(Arena.STAGE_ONE.distance(at, live.head()) >= 6);
                     }
                 }
             }

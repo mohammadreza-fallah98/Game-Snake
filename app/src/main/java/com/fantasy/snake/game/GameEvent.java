@@ -3,7 +3,8 @@ package com.fantasy.snake.game;
 public final class GameEvent {
     public enum Type {
         ATE, BONUS_APPEARED, BONUS_EXPIRED, DIED, PICKUP, PRIZE, HIT, SHIELD_USED, GHOST_USED,
-        DASH, BRAKE, RIVAL_APPEARED, RIVAL_LEFT, RIVAL_BIT
+        DASH, BRAKE, RIVAL_APPEARED, RIVAL_LEFT, RIVAL_BIT, STAGE_CLEARED, TIME_WARNING,
+        BADGER_APPEARED, BADGER_BIT, BADGER_ATE_RIVAL, BADGER_LEFT
     }
 
     public final Type type;

@@ -3,6 +3,7 @@ package com.fantasy.snake.scene;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import com.fantasy.snake.game.Arena;
 import com.fantasy.snake.game.Cell;
 
 import java.util.Arrays;
@@ -19,9 +20,9 @@ public class BodyPathTest {
     @Test
     public void halfwayThroughAStep_headAndTailAreBetweenCells() {
         path.update(STRAIGHT, new Cell(9, 14), 0.5f, 1f);
-        assertEquals(BodyPath.worldZ(10.5f), path.headZ(), 1e-4f);
+        assertEquals(Arena.STAGE_ONE.worldZ(10.5f), path.headZ(), 1e-4f);
         path.point(path.length(), out);
-        assertEquals(BodyPath.worldZ(13.5f), out[1], 1e-4f);
+        assertEquals(Arena.STAGE_ONE.worldZ(13.5f), out[1], 1e-4f);
         assertEquals(3f, path.length(), 1e-4f);
     }
 
@@ -29,8 +30,8 @@ public class BodyPathTest {
     public void corner_isRounded() {
         path.update(CORNER, new Cell(9, 13), 1f, 1f);
         path.point(2f, out);
-        assertTrue("x moved inside the bend", out[0] > BodyPath.worldX(9) + 0.05f);
-        assertTrue("z moved inside the bend", out[1] > BodyPath.worldZ(10) + 0.05f);
+        assertTrue("x moved inside the bend", out[0] > Arena.STAGE_ONE.worldX(9) + 0.05f);
+        assertTrue("z moved inside the bend", out[1] > Arena.STAGE_ONE.worldZ(10) + 0.05f);
     }
 
     @Test

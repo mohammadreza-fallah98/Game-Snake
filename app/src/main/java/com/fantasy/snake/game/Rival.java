@@ -9,7 +9,6 @@ import java.util.List;
  * مثل مار بازیکن، خانه‌هایش بازنشده نگه داشته می‌شوند.
  */
 public final class Rival {
-    public static final int LENGTH = 4;
     public static final float STEP_SECONDS = 0.55f;
     public static final float LIFE_SECONDS = 16f;
 
@@ -17,14 +16,17 @@ public final class Rival {
     private Cell vacated;
     private Direction direction;
     private float clock;
-    private float life = LIFE_SECONDS;
+    private float life;
+    private final Arena arena;
     private boolean moved;
     private int steps;
 
-    Rival(Cell head, Direction direction) {
+    Rival(Cell head, Direction direction, int length, float life, Arena arena) {
         this.direction = direction;
-        for (int i = 0; i < LENGTH; i++) body.add(new Cell(head.x - direction.dx * i, head.y - direction.dy * i));
-        vacated = new Cell(head.x - direction.dx * LENGTH, head.y - direction.dy * LENGTH);
+        this.life = life;
+        this.arena = arena;
+        for (int i = 0; i < length; i++) body.add(new Cell(head.x - direction.dx * i, head.y - direction.dy * i));
+        vacated = new Cell(head.x - direction.dx * length, head.y - direction.dy * length);
     }
 
     /** از سر به دم، بدون wrap. */
@@ -56,12 +58,12 @@ public final class Rival {
 
     /** خانه‌ی سر روی برد. */
     public Cell head() {
-        return body.get(0).wrapped(SnakeGame.COLS, SnakeGame.ROWS);
+        return body.get(0).wrapped(arena.cols, arena.rows);
     }
 
     public boolean occupies(Cell wrapped) {
         for (Cell cell : body) {
-            if (cell.wrapped(SnakeGame.COLS, SnakeGame.ROWS).equals(wrapped)) return true;
+            if (cell.wrapped(arena.cols, arena.rows).equals(wrapped)) return true;
         }
         return false;
     }

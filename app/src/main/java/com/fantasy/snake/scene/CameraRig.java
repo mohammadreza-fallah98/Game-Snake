@@ -1,7 +1,7 @@
 package com.fantasy.snake.scene;
 
+import com.fantasy.snake.game.Arena;
 import com.fantasy.snake.game.Direction;
-import com.fantasy.snake.game.SnakeGame;
 
 /** دو نما (از بالا و سوم‌شخص پشت مار) و گذار نرم بین آن‌ها. */
 public final class CameraRig {
@@ -29,6 +29,7 @@ public final class CameraRig {
     private boolean shakeEnabled = true;
     private float time;
     private float fittedAspect;
+    private Arena arena = Arena.STAGE_ONE;
     private float topDistance;
 
     private float centerX;
@@ -39,6 +40,16 @@ public final class CameraRig {
     private final float[] view = new float[16];
     private final float[] projection = new float[16];
     private final float[] viewProjection = new float[16];
+
+    public void setArena(Arena value) {
+        if (value.cols == arena.cols && value.rows == arena.rows) return;
+        arena = value;
+        fittedAspect = 0f; // فاصله‌ی نمای بالا دوباره حساب شود
+    }
+
+    public Arena arena() {
+        return arena;
+    }
 
     public void toggle() {
         mode = mode == Mode.CHASE ? Mode.TOP : Mode.CHASE;
@@ -77,7 +88,7 @@ public final class CameraRig {
         shake *= (float) Math.exp(-6f * seconds);
         if (aspect != fittedAspect) {
             fittedAspect = aspect;
-            topDistance = fitTopDistance(aspect);
+            topDistance = fitTopDistance(aspect, arena);
         }
         compose(speed, aspect);
     }
@@ -85,8 +96,8 @@ public final class CameraRig {
     private void compose(float speed, float aspect) {
         float t = blend * blend * (3f - 2f * blend);
         // در نمای بالا، مرکز کاشیِ بردی است که سر داخل آن است (جهان دوره‌ای است)
-        float tileX = (float) Math.floor((focusX + SnakeGame.COLS / 2f) / SnakeGame.COLS) * SnakeGame.COLS;
-        float tileZ = (float) Math.floor((focusZ + SnakeGame.ROWS / 2f) / SnakeGame.ROWS) * SnakeGame.ROWS;
+        float tileX = (float) Math.floor((focusX + arena.cols / 2f) / arena.cols) * arena.cols;
+        float tileZ = (float) Math.floor((focusZ + arena.rows / 2f) / arena.rows) * arena.rows;
         centerX = mix(tileX, focusX, t);
         centerZ = mix(tileZ, focusZ, t);
 
@@ -119,7 +130,7 @@ public final class CameraRig {
     }
 
     /** کمترین فاصله‌ای که هر چهار گوشه‌ی برد در نمای بالا دیده شود. */
-    static float fitTopDistance(float aspect) {
+    static float fitTopDistance(float aspect, Arena arena) {
         float[] p = new float[16], v = new float[16], vp = new float[16], clip = new float[4];
         Mat4.perspective(p, TOP_FOV, aspect, 0.3f, 400f, 0f);
         double pitch = Math.toRadians(TOP_PITCH);
@@ -130,8 +141,8 @@ public final class CameraRig {
             Mat4.multiply(vp, p, v);
             boolean fits = true;
             for (int corner = 0; corner < 4 && fits; corner++) {
-                float x = (corner % 2 == 0 ? -1 : 1) * SnakeGame.COLS / 2f;
-                float z = (corner < 2 ? -1 : 1) * SnakeGame.ROWS / 2f;
+                float x = (corner % 2 == 0 ? -1 : 1) * arena.cols / 2f;
+                float z = (corner < 2 ? -1 : 1) * arena.rows / 2f;
                 Mat4.transform(clip, vp, x, 0f, z);
                 fits = Math.abs(clip[0] / clip[3]) <= TOP_MAX_X && Math.abs(clip[1] / clip[3]) <= TOP_MAX_Y;
             }
@@ -143,11 +154,11 @@ public final class CameraRig {
 
     /** نزدیک‌ترین تکرار دوره‌ای x به مرکز دید. */
     public float wrapX(float x) {
-        return x - Math.round((x - centerX) / SnakeGame.COLS) * (float) SnakeGame.COLS;
+        return x - Math.round((x - centerX) / arena.cols) * (float) arena.cols;
     }
 
     public float wrapZ(float z) {
-        return z - Math.round((z - centerZ) / SnakeGame.ROWS) * (float) SnakeGame.ROWS;
+        return z - Math.round((z - centerZ) / arena.rows) * (float) arena.rows;
     }
 
     public float centerX() {

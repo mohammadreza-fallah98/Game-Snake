@@ -170,6 +170,19 @@ public class GameSessionTest {
         assertFalse(session.game().isBraking());
     }
 
+    @Test
+    public void choosingAStage_startsItReadyWithItsOwnBoard() {
+        session.setStage(6);
+        run(0.05f);
+
+        HudState hud = session.hud();
+        assertEquals(6, hud.stage.number);
+        assertEquals(24, hud.radar.cols);
+        assertEquals(34, hud.radar.rows);
+        assertEquals(SnakeGame.State.READY, hud.state);
+        assertTrue(hud.radar.obstacles.length > 0);
+    }
+
     private void die() {
         session.tap(true);
         run(0.05f);

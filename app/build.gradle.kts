@@ -16,6 +16,13 @@ android {
         versionName = "1.0"
     }
 
+    // زبان داخل برنامه عوض می‌شود، پس همه‌ی زبان‌ها باید همیشه نصب باشند
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

@@ -1,5 +1,6 @@
 package com.fantasy.snake.scene;
 
+import com.fantasy.snake.game.Arena;
 import com.fantasy.snake.game.Cell;
 import com.fantasy.snake.game.SnakeGame;
 
@@ -25,15 +26,15 @@ public final class BodyPath {
     private final float[] before = new float[2];
     private final float[] after = new float[2];
 
-    public static float worldX(float cellX) {
-        return cellX + 0.5f - SnakeGame.COLS / 2f;
-    }
+    private Arena arena = Arena.STAGE_ONE;
 
-    public static float worldZ(float cellY) {
-        return cellY + 0.5f - SnakeGame.ROWS / 2f;
+    /** اندازه‌ی زمینی که مختصات خانه‌ها نسبت به مرکز آن است. */
+    void setArena(Arena value) {
+        arena = value;
     }
 
     public void update(SnakeGame game) {
+        arena = game.arena();
         update(game.body(), game.vacated(), game.progress(), game.travelled());
     }
 
@@ -43,15 +44,15 @@ public final class BodyPath {
         travelled = travelledCells;
         Cell head = body.get(0);
         Cell neck = body.get(1);
-        px[0] = worldX(neck.x + (head.x - neck.x) * progress);
-        pz[0] = worldZ(neck.y + (head.y - neck.y) * progress);
+        px[0] = arena.worldX(neck.x + (head.x - neck.x) * progress);
+        pz[0] = arena.worldZ(neck.y + (head.y - neck.y) * progress);
         for (int i = 1; i < size; i++) {
-            px[i] = worldX(body.get(i).x);
-            pz[i] = worldZ(body.get(i).y);
+            px[i] = arena.worldX(body.get(i).x);
+            pz[i] = arena.worldZ(body.get(i).y);
         }
         Cell tail = body.get(size - 1);
-        px[size] = worldX(vacated.x + (tail.x - vacated.x) * progress);
-        pz[size] = worldZ(vacated.y + (tail.y - vacated.y) * progress);
+        px[size] = arena.worldX(vacated.x + (tail.x - vacated.x) * progress);
+        pz[size] = arena.worldZ(vacated.y + (tail.y - vacated.y) * progress);
         count = size + 1;
         distance[0] = 0f;
         for (int i = 1; i < count; i++) {

@@ -11,6 +11,7 @@ import com.fantasy.snake.game.Item;
 import com.fantasy.snake.game.ItemType;
 import com.fantasy.snake.game.Rival;
 import com.fantasy.snake.game.SnakeGame;
+import com.fantasy.snake.game.Stage;
 
 import java.util.List;
 import java.util.Random;
@@ -18,6 +19,7 @@ import java.util.Random;
 /** بازی + دوربین + جلوه‌ها و معنای ورودی‌ها در هر نما. فقط از یک رشته صدا زده شود. */
 public final class GameSession {
     public static final float GAME_OVER_DELAY = 0.9f;
+    public static final float STAGE_CLEAR_DELAY = 1.2f;
     private static final float MAX_FRAME_SECONDS = 0.1f;
 
     private final SnakeGame game;
@@ -36,6 +38,9 @@ public final class GameSession {
     private float hitAge = 10f;
     private float trailClock;
     private boolean bitten;
+    private boolean mauled;
+    private float clearSeconds;
+    private int stageBonus;
 
     public GameSession(Random random, int best) {
         this(random, best, Difficulty.NORMAL);
@@ -57,6 +62,7 @@ public final class GameSession {
         time += motion;
         if (game.state() == SnakeGame.State.READY) idlePhase += dt * 3f;
         if (game.state() == SnakeGame.State.GAME_OVER) deadSeconds += dt;
+        if (game.state() == SnakeGame.State.STAGE_CLEAR) clearSeconds += dt;
         List<GameEvent> events = game.update(dt);
         path.update(game);
         for (GameEvent event : events) react(event);
@@ -64,13 +70,14 @@ public final class GameSession {
         hitAge += motion;
         trail(motion);
         particles.update(motion);
+        camera.setArena(game.arena());
         camera.update(dt, path.headX(), path.headZ(), game.direction(), game.speedFactor(), aspect);
         composer.compose(game, path, camera, time, idlePhase);
         return events;
     }
 
     private void react(GameEvent event) {
-        float x = BodyPath.worldX(event.head.x), z = BodyPath.worldZ(event.head.y);
+        float x = game.arena().worldX(event.head.x), z = game.arena().worldZ(event.head.y);
         switch (event.type) {
             case ATE: {
                 boolean golden = event.food == FoodType.GOLDEN_APPLE;
@@ -94,7 +101,7 @@ public final class GameSession {
                 burst(x, z, event.item.color, blast ? 70 : 30, blast ? 6f : 3.5f);
                 // خانه‌های کم‌شده هم از دم می‌ترکند
                 Cell tail = game.vacated();
-                particles.burst(BodyPath.worldX(tail.x), 0.35f, BodyPath.worldZ(tail.y), 1f, 0.45f, 0.35f, 30, 2.5f);
+                particles.burst(game.arena().worldX(tail.x), 0.35f, game.arena().worldZ(tail.y), 1f, 0.45f, 0.35f, 30, 2.5f);
                 camera.shake(blast ? 1.4f : 0.8f);
                 hitAge = 0f;
                 announce(HudState.Notice.Kind.HIT, event.item, 0);
@@ -119,13 +126,39 @@ public final class GameSession {
                 break;
             case RIVAL_APPEARED: {
                 Rival rival = game.rival();
-                if (rival != null) burst(BodyPath.worldX(rival.head().x), BodyPath.worldZ(rival.head().y), 0xFF2010, 40, 3f);
+                if (rival != null) burst(game.arena().worldX(rival.head().x), game.arena().worldZ(rival.head().y), 0xFF2010, 40, 3f);
                 camera.shake(0.3f);
                 announce(HudState.Notice.Kind.RIVAL, null, 0);
                 break;
             }
             case RIVAL_BIT:
                 bitten = true;
+                break;
+            case BADGER_APPEARED:
+                camera.shake(0.4f);
+                announce(HudState.Notice.Kind.BADGER, null, 0);
+                break;
+            case BADGER_BIT: {
+                Cell bite = game.biteAt();
+                burst(game.arena().worldX(bite.x), game.arena().worldZ(bite.y), 0xFF9A20, 46, 4f);
+                camera.shake(1f);
+                hitAge = 0f;
+                // اگر همین گاز باخت باشد، رویداد DIED بلافاصله بعدش می‌آید
+                mauled = game.state() == SnakeGame.State.GAME_OVER;
+                announce(HudState.Notice.Kind.BADGER_BITE, null, 0);
+                break;
+            }
+            case BADGER_ATE_RIVAL: {
+                Cell bite = game.biteAt();
+                burst(game.arena().worldX(bite.x), game.arena().worldZ(bite.y), 0xFF2010, 60, 4f);
+                camera.shake(0.5f);
+                announce(HudState.Notice.Kind.BADGER_FEAST, null, 0);
+                break;
+            }
+            case STAGE_CLEARED:
+                clearSeconds = 0f;
+                stageBonus = event.points;
+                for (int i = 0; i < 5; i++) burst(x, z, i % 2 == 0 ? 0xFFD23F : 0x6FE3FF, 40, 5f);
                 break;
             case DIED:
                 deadSeconds = 0f;
@@ -227,6 +260,13 @@ public final class GameSession {
             game.resume();
             return true;
         }
+        if (game.state() == SnakeGame.State.STAGE_CLEAR) {
+            if (clearSeconds >= STAGE_CLEAR_DELAY) {
+                game.nextStage();
+                startOver();
+            }
+            return true;
+        }
         if (game.state() != SnakeGame.State.GAME_OVER) return false;
         if (deadSeconds >= GAME_OVER_DELAY) restart();
         return true;
@@ -235,6 +275,12 @@ public final class GameSession {
     private void restart() {
         game.reset();
         game.start();
+        startOver();
+    }
+
+    /** رفتن به مرحله‌ای که بازیکن انتخاب کرده است. */
+    public void setStage(int number) {
+        game.setStage(number);
         startOver();
     }
 
@@ -251,8 +297,10 @@ public final class GameSession {
         deadSeconds = 0f;
         notice = null;
         bitten = false;
+        mauled = false;
         hitAge = 10f;
         path.update(game);
+        camera.setArena(game.arena());
         camera.snap(path.headX(), path.headZ(), game.direction());
     }
 
@@ -265,16 +313,23 @@ public final class GameSession {
                 effects.magnet() / Effects.MAGNET_SECONDS, effects.confused() / Effects.CONFUSE_SECONDS,
                 effects.ghost(), effects.shield());
         return new HudState(game.state(), chase,
-                game.state() == SnakeGame.State.GAME_OVER && deadSeconds >= GAME_OVER_DELAY, bitten,
-                game.difficulty().level(), game.speedFactor(), tally, powers, notice, noticeAge, hitAge,
+                game.state() == SnakeGame.State.GAME_OVER && deadSeconds >= GAME_OVER_DELAY, bitten, mauled,
+                game.difficulty().level(), game.speedFactor(), tally, powers, notice, noticeAge, hitAge, level(),
                 chase ? radar() : null);
+    }
+
+    private HudState.Level level() {
+        Stage stage = game.stage();
+        boolean clear = game.state() == SnakeGame.State.STAGE_CLEAR;
+        return new HudState.Level(stage.number, game.timeLeft(), game.body().size(), stage.targetLength(), stage.isBoss(),
+                stage.obstacleCount() > 0, game.stars(), stageBonus, clear && clearSeconds >= STAGE_CLEAR_DELAY);
     }
 
     private HudState.Radar radar() {
         List<Cell> body = game.body();
         float[] snake = new float[body.size() * 2];
         for (int i = 0; i < body.size(); i++) {
-            Cell at = body.get(i).wrapped(SnakeGame.COLS, SnakeGame.ROWS);
+            Cell at = body.get(i).wrapped(game.arena().cols, game.arena().rows);
             snake[i * 2] = at.x + 0.5f;
             snake[i * 2 + 1] = at.y + 0.5f;
         }
@@ -290,12 +345,19 @@ public final class GameSession {
         Rival rival = game.rival();
         float[] enemy = new float[rival == null ? 0 : rival.body().size() * 2];
         for (int i = 0; i < enemy.length / 2; i++) {
-            Cell at = rival.body().get(i).wrapped(SnakeGame.COLS, SnakeGame.ROWS);
+            Cell at = rival.body().get(i).wrapped(game.arena().cols, game.arena().rows);
             enemy[i * 2] = at.x + 0.5f;
             enemy[i * 2 + 1] = at.y + 0.5f;
         }
-        return new HudState.Radar((float) Math.toDegrees(camera.yaw()), snake, point(game.food()), point(game.bonus()),
-                spots, colors, enemy);
+        float[] walls = new float[game.obstacles().size() * 2];
+        int at = 0;
+        for (Cell cell : game.obstacles()) {
+            walls[at++] = cell.x + 0.5f;
+            walls[at++] = cell.y + 0.5f;
+        }
+        return new HudState.Radar(game.arena().cols, game.arena().rows, snake, point(game.food()), point(game.bonus()),
+                spots, colors, enemy, walls, game.badger() == null ? null
+                : new float[]{game.badger().cell().x + 0.5f, game.badger().cell().y + 0.5f});
     }
 
     private static float[] point(Food food) {

@@ -16,6 +16,8 @@ final class ItemField {
         Cell head();
 
         Direction direction();
+
+        Arena arena();
     }
 
     static final int MAX_POTIONS = 2;
@@ -76,7 +78,7 @@ final class ItemField {
         return null;
     }
 
-    void update(float seconds, Board board, Difficulty difficulty) {
+    void update(float seconds, Board board, int hazardLimit) {
         for (Iterator<Item> each = items.iterator(); each.hasNext(); ) {
             Item item = each.next();
             item.age(seconds);
@@ -97,7 +99,7 @@ final class ItemField {
         hazardClock -= seconds;
         if (hazardClock <= 0f) {
             hazardClock = 4f;
-            if (count(ItemType.Kind.HAZARD) < difficulty.hazards) spawn(HAZARDS, board);
+            if (count(ItemType.Kind.HAZARD) < hazardLimit) spawn(HAZARDS, board);
         }
     }
 
@@ -110,8 +112,8 @@ final class ItemField {
     private void spawn(ItemType[] choices, Board board) {
         ItemType type = choices[random.nextInt(choices.length)];
         List<Cell> free = new ArrayList<>();
-        for (int y = 0; y < SnakeGame.ROWS; y++) {
-            for (int x = 0; x < SnakeGame.COLS; x++) {
+        for (int y = 0; y < board.arena().rows; y++) {
+            for (int x = 0; x < board.arena().cols; x++) {
                 Cell cell = new Cell(x, y);
                 if (board.isEmpty(cell) && (type.kind != ItemType.Kind.HAZARD || isFair(cell, board))) free.add(cell);
             }
@@ -120,10 +122,10 @@ final class ItemField {
     }
 
     static boolean isFair(Cell cell, Board board) {
-        if (distance(cell, board.head()) < SAFE_DISTANCE) return false;
+        if (board.arena().distance(cell, board.head()) < SAFE_DISTANCE) return false;
         Cell ahead = board.head();
         for (int i = 0; i < CLEAR_AHEAD; i++) {
-            ahead = ahead.move(board.direction()).wrapped(SnakeGame.COLS, SnakeGame.ROWS);
+            ahead = ahead.move(board.direction()).wrapped(board.arena().cols, board.arena().rows);
             if (ahead.equals(cell)) return false;
         }
         return true;
@@ -133,7 +135,7 @@ final class ItemField {
         Direction best = null;
         float bestScore = -1f;
         for (Direction direction : Direction.values()) {
-            Cell next = item.cell().move(direction).wrapped(SnakeGame.COLS, SnakeGame.ROWS);
+            Cell next = item.cell().move(direction).wrapped(board.arena().cols, board.arena().rows);
             // رفتن روی سر مار مجاز است (برخورد)، روی بقیه‌ی چیزها نه
             if (!board.isEmpty(next) && !next.equals(board.head())) continue;
             float score = preference(item, direction, next, board);
@@ -143,7 +145,7 @@ final class ItemField {
             }
         }
         if (best == null) item.stay();
-        else item.moveTo(item.cell().move(best).wrapped(SnakeGame.COLS, SnakeGame.ROWS), best);
+        else item.moveTo(item.cell().move(best).wrapped(board.arena().cols, board.arena().rows), best);
     }
 
     /** موش از مار فرار می‌کند، پروانه پرسه می‌زند، ستاره و گوی تیغ‌دار تا بتوانند مستقیم می‌روند. */
@@ -151,17 +153,11 @@ final class ItemField {
         boolean straight = direction == item.heading();
         switch (item.type) {
             case MOUSE:
-                return distance(next, board.head()) + random.nextFloat() * 1.5f;
+                return board.arena().distance(next, board.head()) + random.nextFloat() * 1.5f;
             case BUTTERFLY:
                 return random.nextFloat() + (straight ? 0.6f : 0f);
             default:
                 return straight ? 10f : random.nextFloat();
         }
-    }
-
-    /** فاصله‌ی خانه‌ای روی برد دوره‌ای. */
-    static int distance(Cell a, Cell b) {
-        int dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
-        return Math.min(dx, SnakeGame.COLS - dx) + Math.min(dy, SnakeGame.ROWS - dy);
     }
 }

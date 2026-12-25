@@ -1,7 +1,5 @@
 package com.fantasy.snake.scene;
 
-import com.fantasy.snake.game.SnakeGame;
-
 import java.util.Random;
 
 /** جرقه‌های خوردن/مردن و کرم‌های شب‌تاب محیط. خروجی: x,y,z,r,g,b,a,size برای هر نقطه. */
@@ -19,9 +17,9 @@ public final class Particles {
     public Particles(Random random) {
         this.random = random;
         for (float[] fly : fireflies) {
-            fly[0] = (random.nextFloat() - 0.5f) * SnakeGame.COLS;
+            fly[0] = random.nextFloat() - 0.5f; // نسبت به اندازه‌ی زمین
             fly[1] = 0.3f + random.nextFloat() * 2.2f;
-            fly[2] = (random.nextFloat() - 0.5f) * SnakeGame.ROWS;
+            fly[2] = random.nextFloat() - 0.5f;
             fly[3] = random.nextFloat() * 6.28f;
         }
     }
@@ -76,9 +74,9 @@ public final class Particles {
         }
         for (int i = 0; i < FIREFLIES; i++) {
             float[] f = fireflies[i];
-            float x = camera.wrapX(f[0] + (float) Math.sin(time * 0.5f + f[3]) * 0.8f);
+            float x = camera.wrapX(f[0] * camera.arena().cols + (float) Math.sin(time * 0.5f + f[3]) * 0.8f);
             float y = f[1] + (float) Math.sin(time * 1.3f + f[3] * 2f) * 0.25f;
-            float z = camera.wrapZ(f[2] + (float) Math.cos(time * 0.4f + f[3]) * 0.8f);
+            float z = camera.wrapZ(f[2] * camera.arena().rows + (float) Math.cos(time * 0.4f + f[3]) * 0.8f);
             float glow = 0.35f + 0.35f * (float) Math.sin(time * 2.4f + f[3] * 3f);
             boolean warm = i % 3 == 0;
             put(out, count++, x, y, z, warm ? 1f : 0.5f, warm ? 0.85f : 0.9f, warm ? 0.4f : 1f, glow, 0.16f);

@@ -3,6 +3,7 @@ package com.fantasy.snake.scene;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import com.fantasy.snake.game.Arena;
 import com.fantasy.snake.game.Direction;
 import com.fantasy.snake.game.SnakeGame;
 
@@ -52,8 +53,8 @@ public class CameraRigTest {
             for (int i = 0; i < 90; i++) top.update(1f / 60f, 0f, 0f, Direction.UP, 0f, aspect);
             float[] clip = new float[4];
             for (int corner = 0; corner < 4; corner++) {
-                float x = (corner % 2 == 0 ? -1 : 1) * SnakeGame.COLS / 2f;
-                float z = (corner < 2 ? -1 : 1) * SnakeGame.ROWS / 2f;
+                float x = (corner % 2 == 0 ? -1 : 1) * Arena.STAGE_ONE.cols / 2f;
+                float z = (corner < 2 ? -1 : 1) * Arena.STAGE_ONE.rows / 2f;
                 Mat4.transform(clip, top.viewProjection(), x, 0f, z);
                 assertTrue("x, aspect " + aspect, Math.abs(clip[0] / clip[3]) <= 1f);
                 assertTrue("y, aspect " + aspect, Math.abs(clip[1] / clip[3]) <= 1f);
@@ -65,9 +66,9 @@ public class CameraRigTest {
     public void wrap_returnsTheCopyNearestToTheView() {
         settle(Direction.UP, 40f, -70f, 1f);
 
-        assertTrue(Math.abs(camera.wrapX(1f) - camera.centerX()) <= SnakeGame.COLS / 2f);
-        assertTrue(Math.abs(camera.wrapZ(1f) - camera.centerZ()) <= SnakeGame.ROWS / 2f);
-        assertEquals(1f, Math.floorMod(Math.round(camera.wrapX(1f)), SnakeGame.COLS), 0f);
+        assertTrue(Math.abs(camera.wrapX(1f) - camera.centerX()) <= Arena.STAGE_ONE.cols / 2f);
+        assertTrue(Math.abs(camera.wrapZ(1f) - camera.centerZ()) <= Arena.STAGE_ONE.rows / 2f);
+        assertEquals(1f, Math.floorMod(Math.round(camera.wrapX(1f)), Arena.STAGE_ONE.cols), 0f);
     }
 
     private void settle(Direction heading, float x, float z, float seconds) {

@@ -3,6 +3,7 @@ package com.fantasy.snake;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.opengl.GLSurfaceView;
@@ -19,10 +20,12 @@ import com.fantasy.snake.game.Difficulty;
 import com.fantasy.snake.game.Direction;
 import com.fantasy.snake.game.GameEvent;
 import com.fantasy.snake.game.SnakeGame;
+import com.fantasy.snake.game.Stage;
 import com.fantasy.snake.render.GameRenderer;
 import com.fantasy.snake.scene.GameSession;
 import com.fantasy.snake.scene.HudState;
 import com.fantasy.snake.scene.SoundCues;
+import com.fantasy.snake.ui.AppLanguage;
 import com.fantasy.snake.ui.HudView;
 import com.fantasy.snake.ui.MultisampleConfigChooser;
 import com.fantasy.snake.ui.RoundButton;
@@ -37,6 +40,10 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
     /** رکورد هر سطح جداست: best_score_1 تا best_score_5. */
     private static final String BEST_SCORE = "best_score";
     private static final String LEVEL = "level";
+    private static final String STAGE = "stage";
+    private static final String LANGUAGE = "language";
+    private static final String DEFAULT_LANGUAGE = "fa";
+    private static final String UNLOCKED = "unlocked_stage";
     private static final String MUTED = "muted";
 
     private final List<RoundButton> turnButtons = new ArrayList<>();
@@ -49,6 +56,7 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
     private RoundButton settingsButton;
     private Dialog settings;
     private int level;
+    private int stage;
     private GameAudio audio;
     private GameSession session;
     private SharedPreferences preferences;
@@ -58,12 +66,29 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
     private SnakeGame.State heardState;
 
     @Override
+    protected void attachBaseContext(Context base) {
+        String language = base.getSharedPreferences(PREFERENCES, MODE_PRIVATE).getString(LANGUAGE, DEFAULT_LANGUAGE);
+        super.attachBaseContext(AppLanguage.apply(base, language));
+    }
+
+    /** بازی در جریان هنگام عوض شدن زبان (بازسازی صفحه) از بین نمی‌رود. */
+    @Override
+    public Object onRetainNonConfigurationInstance() {
+        return session;
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE);
         level = preferences.getInt(LEVEL, Difficulty.NORMAL.level());
-        session = new GameSession(new Random(), best(level), Difficulty.ofLevel(level));
+        stage = preferences.getInt(STAGE, 1);
+        session = (GameSession) getLastNonConfigurationInstance();
+        if (session == null) {
+            session = new GameSession(new Random(), best(level), Difficulty.ofLevel(level));
+            session.setStage(stage);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()) {
             session.camera().disableShake();
         }
@@ -160,16 +185,35 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
     private void openSettings() {
         if (settings != null && settings.isShowing()) return;
         surface.queueEvent(session::pause);
-        settings = SettingsDialog.show(this, level, this::applyLevel);
+        settings = SettingsDialog.show(this, level, stage, preferences.getInt(UNLOCKED, 1),
+                preferences.getString(LANGUAGE, DEFAULT_LANGUAGE), this::applySettings);
     }
 
-    private void applyLevel(int chosen) {
-        if (chosen == level) return;
-        level = chosen;
-        preferences.edit().putInt(LEVEL, chosen).apply();
-        Difficulty difficulty = Difficulty.ofLevel(chosen);
-        int record = best(chosen);
-        surface.queueEvent(() -> session.setDifficulty(difficulty, record));
+    private void applySettings(int chosenLevel, int chosenStage, String chosenLanguage) {
+        if (chosenLevel != level) {
+            level = chosenLevel;
+            preferences.edit().putInt(LEVEL, chosenLevel).apply();
+            Difficulty difficulty = Difficulty.ofLevel(chosenLevel);
+            int record = best(chosenLevel);
+            surface.queueEvent(() -> session.setDifficulty(difficulty, record));
+        }
+        if (chosenStage != stage) {
+            stage = chosenStage;
+            preferences.edit().putInt(STAGE, chosenStage).apply();
+            surface.queueEvent(() -> session.setStage(chosenStage));
+        }
+        if (!chosenLanguage.equals(preferences.getString(LANGUAGE, DEFAULT_LANGUAGE))) {
+            preferences.edit().putString(LANGUAGE, chosenLanguage).apply();
+            // پس از تغییرهای بالا روی همان رشته، تا پیش از بازسازی صفحه اعمال شده باشند
+            surface.queueEvent(() -> runOnUiThread(this::recreate));
+        }
+    }
+
+    /** بعد از پایان مرحله، مرحله‌ی بعد باز و به عنوان محل ادامه ذخیره می‌شود. */
+    private void finishStage(int finished) {
+        stage = finished == Stage.COUNT ? 1 : finished + 1;
+        int unlocked = Math.max(preferences.getInt(UNLOCKED, 1), Math.min(Stage.COUNT, finished + 1));
+        preferences.edit().putInt(STAGE, stage).putInt(UNLOCKED, unlocked).apply();
     }
 
     /** دکمه‌ی توقف فقط وسط بازی دیده می‌شود. */
@@ -198,6 +242,7 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
             SoundCues.Sound sound = SoundCues.of(event);
             if (sound != null) audio.play(sound);
             vibrate(event.type);
+            if (event.type == GameEvent.Type.STAGE_CLEARED) finishStage(state.stage.number);
         }
         // همان لحظه ذخیره می‌شود تا بستن برنامه وسط بازی رکورد را از بین نبرد
         if (!events.isEmpty() && state.tally.newBest) {
@@ -210,6 +255,7 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
             case DIED:
             case HIT:
             case SHIELD_USED:
+            case STAGE_CLEARED:
                 hud.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 break;
             case ATE:

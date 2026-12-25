@@ -224,6 +224,36 @@ def hiss():
     return out
 
 
+def fanfare():
+    out = buffer(1.6)
+    for start, note, length in ((0.0, 72, 0.18), (0.16, 76, 0.18), (0.32, 79, 0.18), (0.50, 84, 0.9)):
+        tone(out, start, length, pitch(note), 0.45, warm, decay=0.5, release=0.08)
+        tone(out, start, length, pitch(note + 7), 0.18, bell, decay=0.3)
+    return out
+
+
+def tick():
+    out = buffer(0.08)
+    tone(out, 0.0, 0.07, pitch(93), 0.6, sine, decay=0.02)
+    return out
+
+
+def growl():
+    out = buffer(0.8)
+    noise(out, 0.0, 0.7, 0.35, 0.5, smooth=0.85)
+    for i in range(9):
+        tone(out, i * 0.07, 0.09, 95 - i * 3, 0.55, triangle, release=0.03)
+    return out
+
+
+def chomp():
+    out = buffer(0.5)
+    for start in (0.0, 0.17):
+        noise(out, start, 0.09, 0.8, 0.025, smooth=0.55)
+        tone(out, start, 0.11, 230, 0.6, triangle, decay=0.05, end_freq=90)
+    return out
+
+
 save("music", music(), 0.80)
 save("eat", eat(), 0.85)
 save("golden", golden(), 0.80)
@@ -238,3 +268,7 @@ save("prize", prize(), 0.80)
 save("dash", dash(), 0.75)
 save("brake", brake(), 0.65)
 save("hiss", hiss(), 0.85)
+save("fanfare", fanfare(), 0.85)
+save("tick", tick(), 0.60)
+save("growl", growl(), 0.85)
+save("chomp", chomp(), 0.90)

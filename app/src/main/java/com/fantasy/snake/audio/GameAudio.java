@@ -53,6 +53,10 @@ public final class GameAudio {
         effects.put(SoundCues.Sound.DASH, pool.load(context, R.raw.dash, 1));
         effects.put(SoundCues.Sound.BRAKE, pool.load(context, R.raw.brake, 1));
         effects.put(SoundCues.Sound.HISS, pool.load(context, R.raw.hiss, 1));
+        effects.put(SoundCues.Sound.FANFARE, pool.load(context, R.raw.fanfare, 1));
+        effects.put(SoundCues.Sound.TICK, pool.load(context, R.raw.tick, 1));
+        effects.put(SoundCues.Sound.GROWL, pool.load(context, R.raw.growl, 1));
+        effects.put(SoundCues.Sound.CHOMP, pool.load(context, R.raw.chomp, 1));
     }
 
     public void play(SoundCues.Sound sound) {

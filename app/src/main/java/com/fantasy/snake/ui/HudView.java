@@ -15,6 +15,7 @@ import com.fantasy.snake.R;
 import com.fantasy.snake.game.Direction;
 import com.fantasy.snake.game.ItemType;
 import com.fantasy.snake.game.SnakeGame;
+import com.fantasy.snake.game.Stage;
 import com.fantasy.snake.scene.HudState;
 
 import java.text.NumberFormat;
@@ -41,6 +42,7 @@ public final class HudView extends View {
     private final Paint shape = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path clip = new Path();
     private final NumberFormat numbers = NumberFormat.getIntegerInstance();
+    private final NumberFormat seconds = NumberFormat.getIntegerInstance();
     private volatile HudState state;
     private int shownScore;
     private long popStart;
@@ -54,6 +56,7 @@ public final class HudView extends View {
         dp = getResources().getDisplayMetrics().density;
         sp = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 1f, getResources().getDisplayMetrics());
         text.setTypeface(Typeface.DEFAULT_BOLD);
+        seconds.setMinimumIntegerDigits(2);
     }
 
     /** از رشته‌ی GL هم قابل صدا زدن است. */
@@ -75,6 +78,27 @@ public final class HudView extends View {
         if (hud.state == SnakeGame.State.READY) drawReady(canvas, hud, width, height);
         if (hud.state == SnakeGame.State.PAUSED) drawPaused(canvas, width, height);
         if (hud.showGameOver) drawGameOver(canvas, hud, width, height);
+        if (hud.state == SnakeGame.State.STAGE_CLEAR) drawStageClear(canvas, hud, width, height);
+    }
+
+    private String clock(float time) {
+        int total = (int) Math.ceil(time);
+        return numbers.format(total / 60) + ":" + seconds.format(total % 60);
+    }
+
+    private void drawStageClear(Canvas canvas, HudState hud, float width, float height) {
+        canvas.drawColor(0x99081028);
+        float y = height * 0.34f;
+        boolean last = hud.stage.number == Stage.COUNT;
+        label(canvas, getContext().getString(last ? R.string.hud_won : R.string.hud_stage_clear), width / 2f, y, 34f * sp, 0xFF7CFFB2, Paint.Align.CENTER);
+        StringBuilder stars = new StringBuilder();
+        for (int i = 0; i < 3; i++) stars.append(i < hud.stage.stars ? '★' : '☆');
+        label(canvas, stars.toString(), width / 2f, y + 64f * dp, 48f * sp, 0xFFFFD23F, Paint.Align.CENTER);
+        label(canvas, getContext().getString(R.string.hud_stage_bonus, numbers.format(hud.stage.bonus)), width / 2f, y + 104f * dp, 18f * sp, 0xFFFFFFFF, Paint.Align.CENTER);
+        label(canvas, getContext().getString(R.string.hud_score, numbers.format(hud.tally.score)), width / 2f, y + 134f * dp, 18f * sp, 0xFFBFD6FF, Paint.Align.CENTER);
+        if (hud.stage.showClear) {
+            label(canvas, getContext().getString(last ? R.string.hud_play_from_start : R.string.hud_next_stage), width / 2f, y + 178f * dp, 18f * sp, 0xFFCFE6FF, Paint.Align.CENTER);
+        }
     }
 
     /** برق قرمز هنگام ضربه و هاله‌ی سبز وقتی کنترل‌ها برعکس‌اند. */
@@ -104,6 +128,11 @@ public final class HudView extends View {
                 16f * dp, 46f * dp, 28f * sp * (1f + 0.3f * pop), pop > 0f ? 0xFFFFE27A : 0xFFFFFFFF, Paint.Align.LEFT);
         label(canvas, getContext().getString(R.string.hud_best, numbers.format(hud.tally.best)),
                 16f * dp, 70f * dp, 15f * sp, 0xFFBFD6FF, Paint.Align.LEFT);
+        HudState.Level stage = hud.stage;
+        String line = getContext().getString(R.string.hud_stage_line, numbers.format(stage.number), clock(stage.timeLeft),
+                numbers.format(stage.length), numbers.format(stage.target));
+        boolean hurry = stage.timeLeft <= SnakeGame.WARNING_SECONDS;
+        label(canvas, line, 16f * dp, 92f * dp, 14f * sp, hurry ? 0xFFFF6A5E : 0xFFFFE9A8, Paint.Align.LEFT);
     }
 
     /** ستون نشان‌های فعال در سمت راست. */
@@ -178,6 +207,21 @@ public final class HudView extends View {
                 title = getContext().getString(R.string.notice_ghost);
                 detail = "";
                 break;
+            case BADGER:
+                title = getContext().getString(R.string.notice_badger);
+                detail = getContext().getString(R.string.notice_badger_about);
+                color = 0xFFFF9E1A;
+                break;
+            case BADGER_BITE:
+                title = getContext().getString(R.string.notice_badger_bite);
+                detail = "";
+                color = 0xFFFF6A5E;
+                break;
+            case BADGER_FEAST:
+                title = getContext().getString(R.string.notice_badger_feast);
+                detail = "";
+                color = 0xFF7CFFB2;
+                break;
             case RIVAL:
                 title = getContext().getString(R.string.notice_rival);
                 detail = getContext().getString(R.string.notice_rival_about);
@@ -196,67 +240,77 @@ public final class HudView extends View {
         if (!detail.isEmpty()) label(canvas, detail, width / 2f, y + 26f * dp, 14f * sp, alpha | 0xFFFFFF, Paint.Align.CENTER);
     }
 
-    /** رادار رو به جلو: بالای دایره همیشه جلوی مار است. */
+    /** نقشه‌ی کل زمین؛ هیچ‌وقت نمی‌چرخد (بالا همیشه شمال است). */
     private void drawRadar(Canvas canvas, HudState.Radar radar) {
-        float radius = 56f * dp;
-        float cx = 16f * dp + radius, cy = 88f * dp + radius;
-        float cell = radius * 2f / (float) Math.hypot(SnakeGame.COLS, SnakeGame.ROWS);
+        float height = 118f * dp;
+        float cell = height / radar.rows;
+        float left = 16f * dp, top = 104f * dp;
+        float right = left + radar.cols * cell, bottom = top + height;
         shape.setStyle(Paint.Style.FILL);
-        shape.setColor(0x80160A32);
-        canvas.drawCircle(cx, cy, radius, shape);
+        shape.setColor(0x99160A32);
+        canvas.drawRect(left, top, right, bottom, shape);
 
-        canvas.save();
-        clip.reset();
-        clip.addCircle(cx, cy, radius, Path.Direction.CW);
-        canvas.clipPath(clip);
-        canvas.rotate(radar.yawDegrees, cx, cy);
-        float left = cx - SnakeGame.COLS * cell / 2f, top = cy - SnakeGame.ROWS * cell / 2f;
-        shape.setStyle(Paint.Style.STROKE);
-        shape.setStrokeWidth(1.5f * dp);
-        shape.setColor(0xCC6FE3FF);
-        canvas.drawRect(left, top, left + SnakeGame.COLS * cell, top + SnakeGame.ROWS * cell, shape);
-        shape.setStyle(Paint.Style.FILL);
+        shape.setColor(0xFFA8A8B8);
+        for (int i = 0; i < radar.obstacles.length; i += 2) {
+            float x = left + radar.obstacles[i] * cell, y = top + radar.obstacles[i + 1] * cell;
+            canvas.drawRect(x - cell * 0.5f, y - cell * 0.5f, x + cell * 0.5f, y + cell * 0.5f, shape);
+        }
+        float unit = Math.max(cell, 2.4f * dp);
         for (int i = radar.snake.length - 2; i >= 0; i -= 2) {
             shape.setColor(i == 0 ? 0xFFFFFFFF : 0xFF57E39A);
-            canvas.drawCircle(left + radar.snake[i] * cell, top + radar.snake[i + 1] * cell, cell * (i == 0 ? 0.95f : 0.6f), shape);
+            canvas.drawCircle(left + radar.snake[i] * cell, top + radar.snake[i + 1] * cell, unit * (i == 0 ? 0.95f : 0.6f), shape);
         }
         for (int i = 0; i < radar.itemColors.length; i++) {
             shape.setColor(radar.itemColors[i]);
-            canvas.drawCircle(left + radar.items[i * 2] * cell, top + radar.items[i * 2 + 1] * cell, cell * 0.9f, shape);
+            canvas.drawCircle(left + radar.items[i * 2] * cell, top + radar.items[i * 2 + 1] * cell, unit * 0.8f, shape);
         }
         // مار سرخ: نقطه‌ی قرمز با دور سیاه
         for (int i = 0; i < radar.rival.length; i += 2) {
             float x = left + radar.rival[i] * cell, y = top + radar.rival[i + 1] * cell;
             shape.setColor(0xFF000000);
-            canvas.drawCircle(x, y, cell * 0.95f, shape);
+            canvas.drawCircle(x, y, unit * 0.9f, shape);
             shape.setColor(0xFFFF2A20);
-            canvas.drawCircle(x, y, cell * (i == 0 ? 0.75f : 0.5f), shape);
+            canvas.drawCircle(x, y, unit * (i == 0 ? 0.75f : 0.5f), shape);
         }
-        dot(canvas, radar.food, left, top, cell, 0xFFFF5A5A);
-        dot(canvas, radar.bonus, left, top, cell, 0xFFFFD23F);
-        canvas.restore();
+        dot(canvas, radar.badger, left, top, cell, unit * 1.1f, 0xFFFFFFFF);
+        dot(canvas, radar.badger, left, top, cell, unit * 0.6f, 0xFF15101A);
+        dot(canvas, radar.food, left, top, cell, unit, 0xFFFF5A5A);
+        dot(canvas, radar.bonus, left, top, cell, unit, 0xFFFFD23F);
 
         shape.setStyle(Paint.Style.STROKE);
-        shape.setStrokeWidth(2f * dp);
-        shape.setColor(0x66FFFFFF);
-        canvas.drawCircle(cx, cy, radius, shape);
+        shape.setStrokeWidth(1.5f * dp);
+        shape.setColor(0xCC6FE3FF);
+        canvas.drawRect(left, top, right, bottom, shape);
         shape.setStyle(Paint.Style.FILL);
     }
 
-    private void dot(Canvas canvas, float[] at, float left, float top, float cell, int color) {
+    private void dot(Canvas canvas, float[] at, float left, float top, float cell, float unit, int color) {
         if (at == null) return;
         shape.setColor(color);
-        canvas.drawCircle(left + at[0] * cell, top + at[1] * cell, cell * 1.2f, shape);
+        canvas.drawCircle(left + at[0] * cell, top + at[1] * cell, unit * 1.1f, shape);
     }
 
     private void drawReady(Canvas canvas, HudState hud, float width, float height) {
         float pulse = 1f + 0.05f * (float) Math.sin(SystemClock.uptimeMillis() / 220.0);
         float y = height * 0.30f;
+        HudState.Level stage = hud.stage;
+        label(canvas, getContext().getString(R.string.stage_title, numbers.format(stage.number), getContext().getString(StageText.name(stage.number))),
+                width / 2f, y - 44f * dp, 22f * sp, 0xFF7CFFB2, Paint.Align.CENTER);
         label(canvas, getContext().getString(R.string.hud_ready_title), width / 2f, y, 32f * sp * pulse, 0xFFFFFFFF, Paint.Align.CENTER);
         String hint = getContext().getString(hud.chaseView ? R.string.hud_ready_hint_chase : R.string.hud_ready_hint_top);
-        label(canvas, hint, width / 2f, y + 36f * dp, 15f * sp, 0xFFCFE6FF, Paint.Align.CENTER);
+        label(canvas, hint, width / 2f, y + 32f * dp, 14f * sp, 0xFFCFE6FF, Paint.Align.CENTER);
+        label(canvas, getContext().getString(R.string.stage_goal, numbers.format(stage.target), clock(Stage.SECONDS)),
+                width / 2f, y + 60f * dp, 14f * sp, 0xFFFFFFFF, Paint.Align.CENTER);
+        float next = y + 86f * dp;
+        if (stage.boss) {
+            label(canvas, getContext().getString(R.string.stage_boss), width / 2f, next, 15f * sp, 0xFFFF6A5E, Paint.Align.CENTER);
+            next += 24f * dp;
+        } else if (stage.obstacles) {
+            label(canvas, getContext().getString(R.string.stage_obstacles), width / 2f, next, 14f * sp, 0xFFFFB86B, Paint.Align.CENTER);
+            next += 24f * dp;
+        }
         String level = getContext().getString(R.string.hud_level, getContext().getString(SettingsDialog.levelName(hud.level)));
-        label(canvas, level, width / 2f, y + 66f * dp, 17f * sp, 0xFFFFD23F, Paint.Align.CENTER);
+        label(canvas, level, width / 2f, next, 15f * sp, 0xFFFFD23F, Paint.Align.CENTER);
         postInvalidateOnAnimation();
     }
 
@@ -271,6 +325,9 @@ public final class HudView extends View {
         canvas.drawColor(0x8C0A0418);
         float y = height * 0.40f;
         label(canvas, getContext().getString(R.string.hud_game_over), width / 2f, y, 44f * sp, 0xFFFF7BD5, Paint.Align.CENTER);
+        if (hud.mauled) {
+            label(canvas, getContext().getString(R.string.hud_mauled), width / 2f, y - 56f * dp, 18f * sp, 0xFFFFB04A, Paint.Align.CENTER);
+        }
         if (hud.bitten) {
             label(canvas, getContext().getString(R.string.hud_bitten), width / 2f, y - 56f * dp, 18f * sp, 0xFFFF6A5E, Paint.Align.CENTER);
         }

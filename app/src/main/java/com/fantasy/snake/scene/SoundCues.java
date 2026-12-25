@@ -7,7 +7,7 @@ import com.fantasy.snake.game.SnakeGame;
 
 /** اینکه کدام صدا کِی پخش شود؛ بدون وابستگی به اندروید تا تست شود. */
 public final class SoundCues {
-    public enum Sound { EAT, GOLDEN, BONUS, CRASH, MAGIC, HURT, BOOM, SHIELD, GHOST, PRIZE, DASH, BRAKE, HISS }
+    public enum Sound { EAT, GOLDEN, BONUS, CRASH, MAGIC, HURT, BOOM, SHIELD, GHOST, PRIZE, DASH, BRAKE, HISS, FANFARE, TICK, GROWL, CHOMP }
 
     private static final float MUSIC_SPEED_UP = 0.18f;
 
@@ -39,6 +39,15 @@ public final class SoundCues {
                 return Sound.BRAKE;
             case RIVAL_APPEARED:
                 return Sound.HISS;
+            case STAGE_CLEARED:
+                return Sound.FANFARE;
+            case TIME_WARNING:
+                return Sound.TICK;
+            case BADGER_APPEARED:
+                return Sound.GROWL;
+            case BADGER_BIT:
+            case BADGER_ATE_RIVAL:
+                return Sound.CHOMP;
             default:
                 return null;
         }

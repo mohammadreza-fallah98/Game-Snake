@@ -192,7 +192,7 @@ public class ItemRulesTest {
             moved |= !ball.cell().equals(ballStart);
             for (Item item : game.items()) {
                 for (int s = 1; s < game.body().size(); s++) {
-                    assertNotEquals(game.body().get(s).wrapped(SnakeGame.COLS, SnakeGame.ROWS), item.cell());
+                    assertNotEquals(game.body().get(s).wrapped(Arena.STAGE_ONE.cols, Arena.STAGE_ONE.rows), item.cell());
                 }
             }
         }
@@ -219,7 +219,7 @@ public class ItemRulesTest {
                 if (seen.add(item) && item.type.kind == ItemType.Kind.HAZARD) {
                     hazardsSeen++;
                     // سر می‌تواند در همان فریم یک خانه نزدیک‌تر شده باشد
-                    assertTrue(ItemField.distance(item.cell(), live.head()) >= ItemField.SAFE_DISTANCE - 1);
+                    assertTrue(Arena.STAGE_ONE.distance(item.cell(), live.head()) >= ItemField.SAFE_DISTANCE - 1);
                 }
             }
             assertTrue(potions <= ItemField.MAX_POTIONS);
