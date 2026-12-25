@@ -108,6 +108,7 @@ public final class SettingsDialog {
         ScrollView scroll = new ScrollView(themed);
         scroll.addView(list);
         return new AlertDialog.Builder(themed)
+                .setIcon(R.mipmap.ic_launcher)
                 .setTitle(R.string.settings_title)
                 .setView(scroll)
                 .setPositiveButton(R.string.settings_close, null)

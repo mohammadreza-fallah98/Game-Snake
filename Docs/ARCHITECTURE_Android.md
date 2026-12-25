@@ -64,6 +64,7 @@ flowchart LR
 | `tools/gradle/mirror.init.gradle` | مخزن Google را از mirror هم می‌خواند | آرگومان `-I` به Gradle | — | فقط وقتی `dl.google.com` جواب نمی‌دهد |
 | `deploy-android.bat` | نسخه را از `versionName` می‌خواند، SDK و JDK و Gradle را پیدا می‌کند، APK می‌سازد و در `Release/APK/` ذخیره می‌کند؛ اگر گوشی وصل باشد نصب و اجرا می‌کند | ندارد (دوبار کلیک) | `Release/APK/fantasy-snake-debug-<تاریخ>-<نسخه>.apk` | با کلید debug امضا می‌شود و برای انتشار نیست؛ چیزی را از گوشی حذف نمی‌کند |
 | `tools/android/find_sdk.ps1` | پوشه‌ی Android SDK را پیدا می‌کند: `ANDROID_HOME`، `local.properties`، `fallah.config.json`، مسیر پیش‌فرض | ندارد | مسیر SDK | کمکی `deploy-android.bat` |
+| `tools/icon/make_icons.py` | آیکون‌های برنامه (معمولی، گرد، adaptive) و لوگوی داخل بازی را می‌سازد؛ به Pillow نیاز دارد | تصویر مربع قاب‌دار، پیش‌فرض `Resource/icon/logo.jpg` | `res/mipmap-*` و `res/drawable-nodpi/logo.webp` | تصویر اصلی در git نیست؛ خروجی‌ها commit می‌شوند |
 | `tools/audio/make_sounds.py` | همه‌ی صداها را می‌سازد | پوشه‌ی خروجی (اختیاری) | `res/raw/*.wav` | صداها را دستی ویرایش نکنید |
 | `tools/blender/make_models.py` | همه‌ی مدل‌ها را می‌سازد و export می‌کند | پوشه‌ی assets، مسیر `.blend`، مسیر PNG | `*.mesh`، `.blend`، تصویر پیش‌نمایش | مدل‌ها را دستی ویرایش نکنید؛ همین اسکریپت منبع آن‌هاست |
 
@@ -248,6 +249,7 @@ gradle -I tools/gradle/mirror.init.gradle :app:assembleDebug
 
 | تاریخ | تغییر | breaking؟ |
 |---|---|---|
+| 2026-12-25 | آیکون و لوگوی اختصاصی برنامه | خیر |
 | 2026-12-25 | انتخاب زبان در برنامه و گورکن عسل‌خوار | خیر |
 | 2026-12-25 | ۲۰ مرحله‌ی زمان‌دار، زمین متغیر، مانع ثابت، محیط‌ها و رادار ثابت | خیر |
 | 2026-12-25 | جهش و ترمز در نمای بالا و مار دشمن | خیر |

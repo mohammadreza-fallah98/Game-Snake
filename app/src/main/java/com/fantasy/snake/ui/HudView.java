@@ -2,6 +2,9 @@ package com.fantasy.snake.ui;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.RectF;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -41,6 +44,8 @@ public final class HudView extends View {
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shape = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path clip = new Path();
+    private final Bitmap logo;
+    private final RectF logoBounds = new RectF();
     private final NumberFormat numbers = NumberFormat.getIntegerInstance();
     private final NumberFormat seconds = NumberFormat.getIntegerInstance();
     private volatile HudState state;
@@ -56,6 +61,7 @@ public final class HudView extends View {
         dp = getResources().getDisplayMetrics().density;
         sp = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 1f, getResources().getDisplayMetrics());
         text.setTypeface(Typeface.DEFAULT_BOLD);
+        logo = BitmapFactory.decodeResource(getResources(), R.drawable.logo);
         seconds.setMinimumIntegerDigits(2);
     }
 
@@ -294,6 +300,7 @@ public final class HudView extends View {
         float pulse = 1f + 0.05f * (float) Math.sin(SystemClock.uptimeMillis() / 220.0);
         float y = height * 0.30f;
         HudState.Level stage = hud.stage;
+        drawLogo(canvas, width / 2f, y - 74f * dp);
         label(canvas, getContext().getString(R.string.stage_title, numbers.format(stage.number), getContext().getString(StageText.name(stage.number))),
                 width / 2f, y - 44f * dp, 22f * sp, 0xFF7CFFB2, Paint.Align.CENTER);
         label(canvas, getContext().getString(R.string.hud_ready_title), width / 2f, y, 32f * sp * pulse, 0xFFFFFFFF, Paint.Align.CENTER);
@@ -312,6 +319,16 @@ public final class HudView extends View {
         String level = getContext().getString(R.string.hud_level, getContext().getString(SettingsDialog.levelName(hud.level)));
         label(canvas, level, width / 2f, next, 15f * sp, 0xFFFFD23F, Paint.Align.CENTER);
         postInvalidateOnAnimation();
+    }
+
+    /** لوگو بالای عنوان مرحله؛ در صفحه‌های کوتاه کوچک‌تر یا حذف می‌شود تا روی امتیاز نیفتد. */
+    private void drawLogo(Canvas canvas, float centerX, float bottom) {
+        float size = Math.min(112f * dp, bottom - 100f * dp);
+        if (size < 56f * dp) return;
+        logoBounds.set(centerX - size / 2f, bottom - size, centerX + size / 2f, bottom);
+        shape.setFilterBitmap(true);
+        shape.setColor(0xFFFFFFFF);
+        canvas.drawBitmap(logo, null, logoBounds, shape);
     }
 
     private void drawPaused(Canvas canvas, float width, float height) {
