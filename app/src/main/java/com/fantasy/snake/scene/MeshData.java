@@ -88,6 +88,28 @@ public final class MeshData {
         }
     }
 
+    /** کره‌ی شعاع ۱ برای حباب سپر؛ شفافیت آن به لبه‌ی پایین و بالا کمتر می‌شود. */
+    public static MeshData sphere(int segments, int rings) {
+        Builder builder = new Builder((rings + 1) * segments, rings * segments * 6);
+        for (int i = 0; i <= rings; i++) {
+            double latitude = -Math.PI / 2 + Math.PI * i / rings;
+            for (int j = 0; j < segments; j++) {
+                double longitude = 2.0 * Math.PI * j / segments;
+                float x = (float) (Math.cos(latitude) * Math.cos(longitude));
+                float z = (float) -(Math.cos(latitude) * Math.sin(longitude));
+                builder.vertex(x, (float) Math.sin(latitude), z, 0.35f + 0.65f * (float) Math.abs(Math.sin(latitude)));
+            }
+        }
+        for (int i = 0; i < rings; i++) {
+            for (int j = 0; j < segments; j++) {
+                int a = i * segments + j, b = i * segments + (j + 1) % segments;
+                builder.triangle(a, b, b + segments);
+                builder.triangle(a, b + segments, a + segments);
+            }
+        }
+        return builder.build();
+    }
+
     /** دایره‌ی تخت روی زمین با لبه‌ی محو (سایه). */
     public static MeshData disc(int segments) {
         Builder builder = new Builder(segments + 1, segments * 3);

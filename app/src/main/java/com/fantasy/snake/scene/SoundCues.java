@@ -2,11 +2,12 @@ package com.fantasy.snake.scene;
 
 import com.fantasy.snake.game.FoodType;
 import com.fantasy.snake.game.GameEvent;
+import com.fantasy.snake.game.ItemType;
 import com.fantasy.snake.game.SnakeGame;
 
 /** اینکه کدام صدا کِی پخش شود؛ بدون وابستگی به اندروید تا تست شود. */
 public final class SoundCues {
-    public enum Sound { EAT, GOLDEN, BONUS, CRASH }
+    public enum Sound { EAT, GOLDEN, BONUS, CRASH, MAGIC, HURT, BOOM, SHIELD, GHOST, PRIZE, DASH, BRAKE, HISS }
 
     private static final float MUSIC_SPEED_UP = 0.18f;
 
@@ -22,6 +23,22 @@ public final class SoundCues {
                 return Sound.BONUS;
             case DIED:
                 return Sound.CRASH;
+            case PICKUP:
+                return Sound.MAGIC;
+            case PRIZE:
+                return Sound.PRIZE;
+            case HIT:
+                return event.item == ItemType.BOMB ? Sound.BOOM : Sound.HURT;
+            case SHIELD_USED:
+                return Sound.SHIELD;
+            case GHOST_USED:
+                return Sound.GHOST;
+            case DASH:
+                return Sound.DASH;
+            case BRAKE:
+                return Sound.BRAKE;
+            case RIVAL_APPEARED:
+                return Sound.HISS;
             default:
                 return null;
         }

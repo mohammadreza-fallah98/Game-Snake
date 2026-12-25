@@ -2,6 +2,7 @@ package com.fantasy.snake;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.opengl.GLSurfaceView;
@@ -14,6 +15,7 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 
 import com.fantasy.snake.audio.GameAudio;
+import com.fantasy.snake.game.Difficulty;
 import com.fantasy.snake.game.Direction;
 import com.fantasy.snake.game.GameEvent;
 import com.fantasy.snake.game.SnakeGame;
@@ -24,6 +26,7 @@ import com.fantasy.snake.scene.SoundCues;
 import com.fantasy.snake.ui.HudView;
 import com.fantasy.snake.ui.MultisampleConfigChooser;
 import com.fantasy.snake.ui.RoundButton;
+import com.fantasy.snake.ui.SettingsDialog;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +34,9 @@ import java.util.Random;
 
 public class MainActivity extends Activity implements GameRenderer.Listener, HudView.Input {
     private static final String PREFERENCES = "snake";
+    /** رکورد هر سطح جداست: best_score_1 تا best_score_5. */
     private static final String BEST_SCORE = "best_score";
+    private static final String LEVEL = "level";
     private static final String MUTED = "muted";
 
     private final List<RoundButton> turnButtons = new ArrayList<>();
@@ -41,6 +46,9 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
     private RoundButton viewButton;
     private RoundButton soundButton;
     private RoundButton pauseButton;
+    private RoundButton settingsButton;
+    private Dialog settings;
+    private int level;
     private GameAudio audio;
     private GameSession session;
     private SharedPreferences preferences;
@@ -54,7 +62,8 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE);
-        session = new GameSession(new Random(), preferences.getInt(BEST_SCORE, 0));
+        level = preferences.getInt(LEVEL, Difficulty.NORMAL.level());
+        session = new GameSession(new Random(), best(level), Difficulty.ofLevel(level));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ValueAnimator.areAnimatorsEnabled()) {
             session.camera().disableShake();
         }
@@ -88,6 +97,9 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
         pauseButton = new RoundButton(this, RoundButton.Icon.PAUSE, () -> surface.queueEvent(session::togglePause));
         place(root, pauseButton, 48, Gravity.TOP | Gravity.END, 0, 28, 146, 0);
         showPause(SnakeGame.State.READY);
+        settingsButton = new RoundButton(this, RoundButton.Icon.SETTINGS, this::openSettings);
+        settingsButton.setContentDescription(getString(R.string.settings_title));
+        place(root, settingsButton, 48, Gravity.TOP | Gravity.END, 0, 94, 24, 0);
 
         turnButtons.add(arrow(root, RoundButton.Icon.LEFT, R.string.turn_left, session::turnLeft,
                 80, Gravity.BOTTOM | Gravity.START, 20, 0, 0, 28));
@@ -139,6 +151,27 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
         soundButton.showToggle(audio.isMuted(), getString(audio.isMuted() ? R.string.sound_on : R.string.sound_off));
     }
 
+    private int best(int atLevel) {
+        // رکورد نسخه‌ی قبلی (بدون سطح) متعلق به سطح معمولی است
+        int fallback = atLevel == Difficulty.NORMAL.level() ? preferences.getInt(BEST_SCORE, 0) : 0;
+        return preferences.getInt(BEST_SCORE + "_" + atLevel, fallback);
+    }
+
+    private void openSettings() {
+        if (settings != null && settings.isShowing()) return;
+        surface.queueEvent(session::pause);
+        settings = SettingsDialog.show(this, level, this::applyLevel);
+    }
+
+    private void applyLevel(int chosen) {
+        if (chosen == level) return;
+        level = chosen;
+        preferences.edit().putInt(LEVEL, chosen).apply();
+        Difficulty difficulty = Difficulty.ofLevel(chosen);
+        int record = best(chosen);
+        surface.queueEvent(() -> session.setDifficulty(difficulty, record));
+    }
+
     /** دکمه‌ی توقف فقط وسط بازی دیده می‌شود. */
     private void showPause(SnakeGame.State state) {
         boolean paused = state == SnakeGame.State.PAUSED;
@@ -158,23 +191,42 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
     private void react(HudState state, List<GameEvent> events) {
         if (shownChaseView == null || shownChaseView != state.chaseView) showControls(state.chaseView);
         showPause(state.state);
+        // وسط بازی پنهان است تا ناخواسته زده نشود
+        settingsButton.setVisibility(state.state == SnakeGame.State.PLAYING ? View.GONE : View.VISIBLE);
         audio.music(SoundCues.musicPlays(state.state), SoundCues.musicRate(state.speed));
         for (GameEvent event : events) {
             SoundCues.Sound sound = SoundCues.of(event);
             if (sound != null) audio.play(sound);
-            if (event.type == GameEvent.Type.DIED) {
+            vibrate(event.type);
+        }
+        // همان لحظه ذخیره می‌شود تا بستن برنامه وسط بازی رکورد را از بین نبرد
+        if (!events.isEmpty() && state.tally.newBest) {
+            preferences.edit().putInt(BEST_SCORE + "_" + state.level, state.tally.best).apply();
+        }
+    }
+
+    private void vibrate(GameEvent.Type type) {
+        switch (type) {
+            case DIED:
+            case HIT:
+            case SHIELD_USED:
                 hud.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            } else if (event.type == GameEvent.Type.ATE) {
+                break;
+            case ATE:
+            case PICKUP:
+            case PRIZE:
+            case DASH:
+            case BRAKE:
                 hud.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                // همان لحظه ذخیره می‌شود تا بستن برنامه وسط بازی رکورد را از بین نبرد
-                if (state.newBest) preferences.edit().putInt(BEST_SCORE, state.best).apply();
-            }
+                break;
+            default:
+                break;
         }
     }
 
     @Override
-    public void onSwipe(Direction direction) {
-        surface.queueEvent(() -> session.swipe(direction));
+    public void onSwipe(Direction direction, boolean fresh) {
+        surface.queueEvent(() -> session.swipe(direction, fresh));
     }
 
     @Override
@@ -200,6 +252,7 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
 
     @Override
     protected void onDestroy() {
+        if (settings != null) settings.dismiss();
         audio.release();
         super.onDestroy();
     }

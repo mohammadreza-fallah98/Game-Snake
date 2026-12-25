@@ -44,6 +44,15 @@ public final class GameAudio {
         effects.put(SoundCues.Sound.GOLDEN, pool.load(context, R.raw.golden, 1));
         effects.put(SoundCues.Sound.BONUS, pool.load(context, R.raw.bonus, 1));
         effects.put(SoundCues.Sound.CRASH, pool.load(context, R.raw.crash, 1));
+        effects.put(SoundCues.Sound.MAGIC, pool.load(context, R.raw.magic, 1));
+        effects.put(SoundCues.Sound.HURT, pool.load(context, R.raw.hurt, 1));
+        effects.put(SoundCues.Sound.BOOM, pool.load(context, R.raw.boom, 1));
+        effects.put(SoundCues.Sound.SHIELD, pool.load(context, R.raw.shield, 1));
+        effects.put(SoundCues.Sound.GHOST, pool.load(context, R.raw.ghost, 1));
+        effects.put(SoundCues.Sound.PRIZE, pool.load(context, R.raw.prize, 1));
+        effects.put(SoundCues.Sound.DASH, pool.load(context, R.raw.dash, 1));
+        effects.put(SoundCues.Sound.BRAKE, pool.load(context, R.raw.brake, 1));
+        effects.put(SoundCues.Sound.HISS, pool.load(context, R.raw.hiss, 1));
     }
 
     public void play(SoundCues.Sound sound) {

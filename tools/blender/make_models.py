@@ -412,6 +412,275 @@ def flower():
     return parts
 
 
+# ---------------------------------------------------------------- magic bottles (shape and colour tell them apart)
+
+CORK = rgba(0.66, 0.45, 0.24)
+
+
+def glass(r, g, b):
+    """Liquid colour with a lighter band near the top, which reads as glass."""
+    def color(v):
+        lift = 0.22 if 0.40 < v.z < 0.47 else 0.0
+        return rgba(min(1, r + lift), min(1, g + lift), min(1, b + lift))
+    return color
+
+
+def neck(bottom, top, radius, color):
+    return [
+        tube([(0, 0, bottom), (0, 0, top)], [radius, radius], color, 12),
+        tube([(0, 0, top - 0.02), (0, 0, top + 0.035)], [radius * 1.35, radius * 1.35], rgba(0.92, 0.96, 1.0), 12,
+             smooth=False),
+        tube([(0, 0, top + 0.03), (0, 0, top + 0.14)], [radius * 0.95, radius * 0.82], CORK, 10, smooth=False),
+    ]
+
+
+def shine(x, y, z):
+    return ellipsoid((x, y, z), (0.04, 0.04, 0.07), WHITE, 8, 6)
+
+
+def flat_shape(outline, color, depth=0.06, center=None):
+    """An emblem standing in the XZ plane, built as a fan of prisms so it may be concave."""
+    if center is None:
+        center = (sum(p[0] for p in outline) / len(outline), sum(p[1] for p in outline) / len(outline))
+    return [prism([center, outline[i], outline[(i + 1) % len(outline)]], depth / 2, -depth / 2, color)
+            for i in range(len(outline))]
+
+
+def potion_ghost():
+    violet = glass(0.55, 0.25, 0.95)
+    parts = [ellipsoid((0, 0, 0.34), (0.31, 0.31, 0.29), violet, 22, 16), shine(-0.12, -0.26, 0.42)]
+    parts += neck(0.58, 0.72, 0.09, violet)
+    white = rgba(0.96, 0.95, 1.0)
+    parts.append(ellipsoid((0, 0, 1.12), (0.15, 0.11, 0.17), white, 14, 10))
+    for x in (-0.09, 0.0, 0.09):
+        parts.append(ellipsoid((x, 0, 0.98), (0.047, 0.05, 0.055), white, 8, 6))
+    for s in (-1, 1):
+        for y in (-0.105, 0.105):
+            parts.append(ellipsoid((s * 0.055, y, 1.15), (0.028, 0.014, 0.038), BLACK, 8, 6))
+    return parts
+
+
+def potion_shield():
+    blue = glass(0.12, 0.50, 1.0)
+    square = [(-0.25, 0.06), (0.25, 0.06), (0.30, 0.12), (0.30, 0.55), (0.22, 0.63), (-0.22, 0.63), (-0.30, 0.55),
+              (-0.30, 0.12)]
+    parts = [prism(square, 0.19, -0.19, blue), shine(-0.18, -0.19, 0.45)]
+    parts += neck(0.60, 0.74, 0.085, blue)
+    crest = [(-0.17, 1.27), (0.17, 1.27), (0.16, 1.10), (0.0, 0.93), (-0.16, 1.10)]
+    parts += flat_shape(crest, rgba(0.85, 0.94, 1.0))
+    parts += flat_shape([(-0.09, 1.21), (0.09, 1.21), (0.08, 1.11), (0.0, 1.02), (-0.08, 1.11)],
+                        rgba(0.15, 0.45, 0.95), 0.085)
+    return parts
+
+
+def potion_slow():
+    green = glass(0.15, 0.80, 0.45)
+    parts = [tube([(0, 0, 0.05), (0, 0, 0.12), (0, 0, 0.38), (0, 0, 0.46), (0, 0, 0.50)],
+                  [0.27, 0.36, 0.36, 0.27, 0.14], green, 18), shine(-0.15, -0.31, 0.34)]
+    parts += neck(0.48, 0.58, 0.13, green)
+    sand = rgba(1.0, 0.90, 0.55)
+    parts.append(tube([(0, 0, 0.90), (0, 0, 1.07)], [0.14, 0.015], sand, 10, smooth=False))
+    parts.append(tube([(0, 0, 1.07), (0, 0, 1.24)], [0.015, 0.14], sand, 10, smooth=False))
+    for z in (0.88, 1.26):
+        parts.append(tube([(0, 0, z - 0.02), (0, 0, z + 0.02)], [0.17, 0.17], rgba(0.55, 0.35, 0.2), 12, smooth=False))
+    return parts
+
+
+def potion_turbo():
+    yellow = glass(1.0, 0.78, 0.05)
+    parts = [tube([(0, 0, 0.04), (0, 0, 0.09), (0, 0, 0.62), (0, 0, 0.70)], [0.07, 0.17, 0.17, 0.09], yellow, 14),
+             shine(-0.07, -0.15, 0.52)]
+    parts += neck(0.68, 0.82, 0.075, yellow)
+    bolt = [(0.02, 1.45), (-0.17, 1.15), (-0.02, 1.16), (-0.07, 0.95), (0.17, 1.25), (0.02, 1.24), (0.12, 1.45)]
+    parts += flat_shape(bolt, rgba(1.0, 0.98, 0.45), 0.08, center=(-0.01, 1.20))
+    return parts
+
+
+def potion_magnet():
+    red = glass(0.95, 0.18, 0.20)
+    parts = [tube([(0, 0, 0.04), (0, 0, 0.07), (0, 0, 0.18), (0, 0, 0.55)], [0.20, 0.34, 0.33, 0.11], red, 18),
+             shine(-0.12, -0.27, 0.22)]
+    parts += neck(0.52, 0.70, 0.095, red)
+    arc = [(0.15 * math.cos(a), 0, 1.10 + 0.15 * math.sin(a)) for a in [math.radians(d) for d in range(0, 181, 20)]]
+    arc = [(0.15, 0, 0.98)] + arc + [(-0.15, 0, 0.98)]
+    parts.append(tube(arc, [0.055] * len(arc), rgba(0.95, 0.10, 0.12), 10))
+    for x in (-0.15, 0.15):
+        parts.append(tube([(x, 0, 0.90), (x, 0, 0.99)], [0.058, 0.058], rgba(0.85, 0.88, 0.95), 10, smooth=False))
+    return parts
+
+
+def heart_outline(cx, cz, size):
+    points = []
+    for i in range(20):
+        t = 2 * math.pi * i / 20
+        x = 16 * math.sin(t) ** 3
+        z = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        points.append((cx + x * size / 16, cz + z * size / 16))
+    return points
+
+
+def potion_shrink():
+    pink = glass(1.0, 0.40, 0.72)
+    parts = flat_shape(heart_outline(0, 0.42, 0.36), pink, 0.30, center=(0, 0.42))
+    parts.append(shine(-0.16, -0.15, 0.56))
+    parts += neck(0.52, 0.76, 0.08, pink)
+    white = rgba(1.0, 0.92, 0.97)
+    parts += flat_shape([(-0.17, 1.02), (0.17, 1.02), (0.17, 1.11), (-0.17, 1.11)], white, 0.08)
+    return parts
+
+
+def potion_mystery():
+    def rainbow(v):
+        hues = ((1.0, 0.35, 0.35), (1.0, 0.75, 0.2), (0.45, 0.9, 0.35), (0.3, 0.75, 1.0), (0.7, 0.4, 1.0))
+        r, g, b = hues[int(max(0.0, v.z) * 8) % len(hues)]
+        return rgba(r, g, b)
+
+    parts = [ellipsoid((0, 0, 0.28), (0.29, 0.29, 0.24), rainbow, 22, 16),
+             ellipsoid((0, 0, 0.56), (0.19, 0.19, 0.17), rainbow, 18, 12), shine(-0.12, -0.24, 0.34)]
+    parts += neck(0.68, 0.80, 0.07, rainbow)
+    hook = [(-0.11, 0, 1.30), (-0.09, 0, 1.39), (0.02, 0, 1.43), (0.11, 0, 1.37), (0.10, 0, 1.28), (0.0, 0, 1.21),
+            (0.0, 0, 1.12)]
+    parts.append(tube(hook, [0.042] * len(hook), WHITE, 8))
+    parts.append(ellipsoid((0, 0, 1.01), (0.052, 0.052, 0.052), WHITE, 8, 6))
+    return parts
+
+
+def potion_poison():
+    murky = glass(0.20, 0.45, 0.08)
+    parts = [tube([(0, 0, 0.04), (0, 0, 0.10), (0, 0, 0.48), (0, 0, 0.58)], [0.20, 0.30, 0.30, 0.12], murky, 6,
+                  smooth=False)]
+    parts += neck(0.55, 0.70, 0.09, murky)
+    bone = rgba(0.93, 0.95, 0.86)
+    parts.append(ellipsoid((0, 0, 1.14), (0.16, 0.14, 0.15), bone, 14, 10))
+    parts.append(prism([(-0.085, 0.93), (0.085, 0.93), (0.085, 1.05), (-0.085, 1.05)], 0.085, -0.085, bone))
+    for s in (-1, 1):
+        for y in (-0.133, 0.133):
+            parts.append(ellipsoid((s * 0.062, y, 1.15), (0.042, 0.018, 0.045), rgba(0.10, 0.22, 0.02), 8, 6))
+    return parts
+
+
+# ---------------------------------------------------------------- hazards
+
+def spikes(center, core, length, radius, color, count):
+    """Cones spread evenly over a sphere (Fibonacci), skipping the ones that would sink into the ground."""
+    parts = []
+    golden_angle = math.pi * (3 - 5 ** 0.5)
+    for i in range(count):
+        z = 1 - 2 * (i + 0.5) / count
+        ring = (1 - z * z) ** 0.5
+        d = Vector((math.cos(golden_angle * i) * ring, math.sin(golden_angle * i) * ring, z))
+        if center[2] + d.z * (core + length) < 0.0:
+            continue
+        base = Vector(center) + d * core * 0.85
+        parts.append(tube([base, Vector(center) + d * (core + length)], [radius, 0.004], color, 7, smooth=False))
+    return parts
+
+
+def thorn():
+    def bush(v):
+        return rgba(0.16, 0.34 + 0.12 * ((int(v.x * 20) + int(v.y * 20)) % 2), 0.12)
+
+    parts = [ellipsoid((0, 0, 0.30), (0.27, 0.27, 0.25), bush, 16, 12)]
+    parts += spikes((0, 0, 0.30), 0.25, 0.22, 0.055, rgba(0.95, 0.20, 0.18), 30)
+    return parts
+
+
+def bomb():
+    parts = [ellipsoid((0, 0, 0.34), (0.32, 0.32, 0.32), rgba(0.09, 0.09, 0.13), 24, 18), shine(-0.14, -0.26, 0.46),
+             tube([(0, 0, 0.62), (0, 0, 0.74)], [0.12, 0.12], rgba(0.45, 0.47, 0.55), 12, smooth=False),
+             tube([(0, 0, 0.73), (0.05, 0, 0.86), (0.15, 0, 0.92)], [0.028, 0.024, 0.022], rgba(0.75, 0.60, 0.40), 8)]
+    star = []
+    for i in range(12):
+        a = math.pi * i / 6
+        r = 0.13 if i % 2 == 0 else 0.05
+        star.append((0.18 + r * math.cos(a), 0.95 + r * math.sin(a)))
+    parts += flat_shape(star, rgba(1.0, 0.75, 0.10), 0.05, center=(0.18, 0.95))
+    return parts
+
+
+def spike_ball():
+    center = (0, 0, 0.45)
+    parts = [ellipsoid(center, (0.27, 0.27, 0.27), rgba(0.36, 0.38, 0.50), 18, 14)]
+    parts += spikes(center, 0.27, 0.20, 0.07, rgba(0.86, 0.88, 0.96), 22)
+    return parts
+
+
+# ---------------------------------------------------------------- moving prizes (+Y is forward)
+
+def mouse():
+    fur = rgba(0.62, 0.60, 0.70)
+    pink = rgba(1.0, 0.60, 0.68)
+
+    def snout(d, p):
+        if p.y > 0:
+            t = min(1.0, p.y / 0.34)
+            p.x *= 1 - 0.55 * t * t
+            p.z = 0.22 + (p.z - 0.22) * (1 - 0.45 * t * t)
+        return p
+
+    parts = [ellipsoid((0, 0, 0.22), (0.22, 0.34, 0.20), fur, 20, 14, snout),
+             ellipsoid((0, 0.34, 0.21), (0.04, 0.04, 0.035), pink, 8, 6)]
+    for s in (-1, 1):
+        parts.append(ellipsoid((s * 0.14, 0.03, 0.43), (0.12, 0.035, 0.12), fur, 12, 10))
+        parts.append(ellipsoid((s * 0.14, 0.055, 0.43), (0.075, 0.02, 0.075), pink, 10, 8))
+        parts.append(ellipsoid((s * 0.09, 0.22, 0.31), (0.035, 0.035, 0.035), BLACK, 8, 6))
+        parts.append(ellipsoid((s * 0.14, 0.14, 0.04), (0.055, 0.08, 0.04), pink, 8, 6))
+    tail = [(0, -0.32, 0.18), (0.10, -0.46, 0.12), (0.02, -0.58, 0.10), (-0.10, -0.68, 0.16), (-0.06, -0.77, 0.24)]
+    parts.append(tube(tail, [0.040, 0.032, 0.026, 0.020, 0.012], pink, 8))
+    return parts
+
+
+def butterfly():
+    body = rgba(0.20, 0.12, 0.30)
+    parts = [tube([(0, -0.22, 0.10), (0, 0.0, 0.11), (0, 0.20, 0.10)], [0.02, 0.055, 0.035], body, 8),
+             ellipsoid((0, 0.23, 0.11), (0.055, 0.055, 0.055), body, 10, 8)]
+    for s in (-1, 1):
+        parts.append(tube([(s * 0.02, 0.26, 0.13), (s * 0.12, 0.40, 0.20)], [0.010, 0.010], body, 6))
+        parts.append(ellipsoid((s * 0.12, 0.41, 0.205), (0.026, 0.026, 0.026), rgba(1.0, 0.85, 0.3), 8, 6))
+        parts.append(blade((s * 0.04, 0.03, 0.12), (s * 0.46, 0.30, 0.16), (s * -0.12, 0.17, 0), rgba(0.20, 0.85, 1.0)))
+        parts.append(blade((s * 0.04, -0.04, 0.12), (s * 0.36, -0.32, 0.14), (s * 0.13, 0.12, 0),
+                           rgba(0.85, 0.35, 1.0)))
+        parts.append(ellipsoid((s * 0.27, 0.17, 0.155), (0.055, 0.055, 0.014), rgba(1.0, 0.92, 0.35), 10, 6))
+    return parts
+
+
+def prize_star():
+    outline = []
+    for i in range(10):
+        a = math.pi / 2 + i * math.pi / 5
+        r = 0.46 if i % 2 == 0 else 0.20
+        outline.append((r * math.cos(a), 0.50 + r * math.sin(a)))
+    parts = flat_shape(outline, rgba(1.0, 0.84, 0.10), 0.17, center=(0, 0.50))
+    for s in (-1, 1):
+        for y in (-0.095, 0.095):
+            parts.append(ellipsoid((s * 0.075, y, 0.55), (0.033, 0.018, 0.055), BLACK, 8, 6))
+    return tilt(parts, -40)
+
+
+# ---------------------------------------------------------------- the rival: a small red and black viper
+
+def rival_head():
+    red = rgba(0.95, 0.07, 0.05)
+    black = rgba(0.07, 0.05, 0.09)
+
+    def skin(v):
+        if v.z < 0.24 or v.y < -0.20 or (v.z > 0.42 and abs(v.x) < 0.11):
+            return red
+        return black
+
+    parts = [ellipsoid((0, 0.02, 0.33), (0.42, 0.54, 0.31), skin, 32, 22, head_shape)]
+    for s in (-1, 1):
+        eye = Vector((s * 0.235, 0.17, 0.535))
+        parts.append(ellipsoid(eye, (0.11, 0.11, 0.11), rgba(1.0, 0.86, 0.08), 16, 12))
+        look = Vector((s * 0.30, 0.82, 0.48)).normalized()
+        parts.append(ellipsoid(eye + look * 0.098, (0.022, 0.022, 0.072), BLACK, 8, 10))
+        brow = [eye + Vector((s * x, y, z)) for x, y, z in ((-0.12, 0.11, 0.07), (0.02, 0.05, 0.14), (0.12, -0.05, 0.14))]
+        parts.append(tube(brow, [0.028, 0.048, 0.024], red, 8))
+        fang = head_surface(math.radians(s * 19), math.radians(-16), 1.02)
+        parts.append(tube([fang, fang + Vector((0, 0.04, -0.15))], [0.040, 0.004], WHITE, 8))
+    return parts
+
+
 MODELS = [
     ("snake_head", snake_head()),
     ("snake_tongue", snake_tongue()),
@@ -428,6 +697,21 @@ MODELS = [
     ("mushroom", mushroom()),
     ("grass", grass()),
     ("flower", flower()),
+    ("potion_ghost", potion_ghost()),
+    ("potion_shield", potion_shield()),
+    ("potion_slow", potion_slow()),
+    ("potion_turbo", potion_turbo()),
+    ("potion_magnet", potion_magnet()),
+    ("potion_shrink", potion_shrink()),
+    ("potion_mystery", potion_mystery()),
+    ("potion_poison", potion_poison()),
+    ("hazard_thorn", thorn()),
+    ("hazard_bomb", bomb()),
+    ("hazard_spike_ball", spike_ball()),
+    ("prize_mouse", mouse()),
+    ("prize_butterfly", butterfly()),
+    ("prize_star", prize_star()),
+    ("rival_head", rival_head()),
 ]
 
 
@@ -501,16 +785,17 @@ def export_mesh(path, parts, objects):
 
 def render_preview(collections):
     scene = bpy.context.scene
-    columns = 5
+    columns = 7
     for index, collection in enumerate(collections):
+        rows = (len(collections) + columns - 1) // columns
         x = (index % columns - (columns - 1) / 2) * 1.55
-        z = (1 - index // columns) * 1.75
+        z = ((rows - 1) / 2 - index // columns) * 1.75
         for obj in collection.objects:
             obj.location = (x, 0, z - 0.4)
             obj.rotation_euler = (0, 0, math.radians(148))
     camera = bpy.data.cameras.new("preview_camera")
     camera.type = "ORTHO"
-    camera.ortho_scale = 8.2
+    camera.ortho_scale = 11.4
     cam = bpy.data.objects.new("preview_camera", camera)
     scene.collection.objects.link(cam)
     cam.location = (0, -10, 4.2)
@@ -532,7 +817,7 @@ def render_preview(collections):
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 24
     scene.render.resolution_x = 1500
-    scene.render.resolution_y = 960
+    scene.render.resolution_y = 1150
     scene.render.filepath = PREVIEW_PATH
     bpy.ops.render.render(write_still=True)
 

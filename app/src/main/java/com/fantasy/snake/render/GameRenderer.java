@@ -113,6 +113,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         if (id == MeshId.DISC) return MeshData.disc(20);
         if (id == MeshId.RING) return MeshData.ring(36);
         if (id == MeshId.BEAM) return MeshData.beam(16);
+        if (id == MeshId.BUBBLE) return MeshData.sphere(18, 10);
         try (InputStream in = assets.open("models/" + id.file + ".mesh")) {
             return MeshData.read(in);
         }

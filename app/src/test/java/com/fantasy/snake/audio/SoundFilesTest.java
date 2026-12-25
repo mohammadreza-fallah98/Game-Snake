@@ -17,7 +17,7 @@ public class SoundFilesTest {
 
     @Test
     public void everySound_isAudibleUnclippedMonoPcmThatFitsSoundPool() throws IOException {
-        for (String name : new String[]{"music", "eat", "golden", "bonus", "crash"}) {
+        for (String name : new String[]{"music", "eat", "golden", "bonus", "crash", "magic", "hurt", "boom", "shield", "ghost", "prize", "dash", "brake", "hiss"}) {
             ByteBuffer wav = load(name);
             assertEquals(name + " channels", 1, wav.getShort(22));
             assertEquals(name + " bits", 16, wav.getShort(34));

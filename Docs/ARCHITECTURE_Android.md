@@ -14,7 +14,7 @@
 | مدل‌سازی | Blender + Python | 5.2.2 | تولید مدل‌ها در زمان توسعه |
 | صدا | SoundPool | اندروید | جلوه‌ها و موسیقی |
 | ساخت صدا | Python (کتابخانه‌ی استاندارد) | 3 | تولید فایل‌های WAV در زمان توسعه |
-| ذخیره | SharedPreferences | — | بهترین امتیاز |
+| ذخیره | SharedPreferences | — | رکورد هر سطح، سطح و قطع صدا |
 
 ```mermaid
 flowchart LR
@@ -103,12 +103,20 @@ Resource/             فایل .blend (در git نیست)
 
 ### ۱۱-۱. منطق (`game/`)
 - حالت فقط در `SnakeGame` است (`READY`، `PLAYING`، `PAUSED`، `GAME_OVER`) و با `update(seconds)` جلو می‌رود؛ خروجی آن `List<GameEvent>` است.
+- آیتم‌ها جدا از خوراکی‌اند: `ItemField` ظاهر شدن، حرکت و انقضا را مدیریت می‌کند و زمین را فقط از رابط `ItemField.Board` می‌شناسد؛ اثرها در `Effects` و عددهای هر نوع در `ItemType` و `Difficulty` هستند.
+- ترتیب هر فریم: زمان اثرها ← حرکت و ظاهر شدن آیتم‌ها ← مار دشمن (`Rival`) ← برخورد آیتم متحرک با سر ← قدم‌های مار (حرکت، سپس خوردن، سپس آیتم).
+- `steer` فرمان مطلق نمای بالاست (پیچ، جهش یا ترمز)؛ `turn` فقط پیچ است. جهش ضریب فاصله‌ی قدم و ترمز توقف زمان قدم است؛ هر دو پیشرفت قدم جاری را حفظ می‌کنند تا سر نپرد.
+- رویدادهای ورودی‌ها هم با `update` بعدی تحویل داده می‌شوند.
+- `Rival` خانه‌هایش را خودش دارد و با `BodyPath` دوم رسم می‌شود؛ هنگام افزودن چیزی تازه به برد، `SnakeGame.isEmpty` باید آن را ببیند.
+- برای تست، `setSpawning` و `place` فقط داخل همان package در دسترس‌اند.
 - خانه‌ها **بازنشده** (unwrapped) نگه داشته می‌شوند و برای برخورد با `Cell.wrapped` تبدیل می‌شوند؛ به این دلیل میان‌یابی و دوربین هنگام عبور از لبه پرش ندارند.
 - تصادف فقط از `Random` تزریق‌شده می‌آید تا تست تکرارپذیر باشد.
 
 ### ۱۱-۲. صحنه (`scene/`)
 - در `PAUSED` زمان جلوه‌ها صفر می‌شود ولی دوربین به‌روز می‌ماند تا تغییر نما کار کند؛ `MainActivity.onPause` بازی را متوقف می‌کند.
 - مسیر یک فریم: `GameSession.update` ← `SnakeGame.update` ← `BodyPath.update` ← `CameraRig.update` ← `SceneComposer.compose`.
+- آیتم متحرک بین خانه‌ی قبلی و فعلی میان‌یابی می‌شود (`Item.moveProgress`).
+- `HudState` تغییرناپذیر است و در چهار گروه `Tally`، `Powers`، `Notice` و `Radar` بسته‌بندی می‌شود.
 - `SceneComposer` سه `DrawList` می‌سازد: `solids` (نوردیده)، `decals` (شفافیت معمولی) و `glows` (افزایشی). آیتم‌ها بازاستفاده می‌شوند تا هر فریم زباله‌ی حافظه ساخته نشود.
 - جهان دوره‌ای است: هر شیء پیش از رسم با `CameraRig.wrapX/wrapZ` به نزدیک‌ترین تکرار مرکز دید برده می‌شود.
 - `BodyPath` پیچ‌ها را گرد می‌کند و موج مارپیچ را بر حسب مسافت طی‌شده می‌دهد؛ موج به زمین چسبیده است.
@@ -124,6 +132,7 @@ Resource/             فایل .blend (در git نیست)
 - همه‌ی حالت بازی فقط روی رشته‌ی GL تغییر می‌کند؛ UI ورودی را با `GLSurfaceView.queueEvent` می‌فرستد.
 - رشته‌ی GL برای UI یک `HudState` تغییرناپذیر می‌فرستد.
 - چیدمان ریشه `LTR` است چون دکمه‌های چپ و راست فیزیکی‌اند.
+- `SettingsDialog` یک `AlertDialog` است (جهت آن از زبان گوشی می‌آید)؛ نتیجه با `IntConsumer` برمی‌گردد و سطح تازه با `queueEvent` به `GameSession.setDifficulty` داده می‌شود.
 
 ### ۱۱-۵. افزودن یک مدل تازه
 ۱. تابع سازنده را در `make_models.py` بنویسید و به `MODELS` اضافه کنید.
@@ -136,6 +145,11 @@ blender -b --factory-startup -P tools/blender/make_models.py -- app/src/main/ass
 ۳. مقدار `{X}("{file}")` را به `MeshId` اضافه کنید و آن را در `SceneComposer` رسم کنید. `MeshDataTest` فایل تازه را خودکار بررسی می‌کند.
 
 **Files:** `scene/MeshId.java` · `scene/MeshData.java` · `tools/blender/make_models.py`
+
+### ۱۱-۷. افزودن یک آیتم تازه
+۱. مقدار تازه در `game/ItemType` (نوع، عدد، عمر، سرعت، رنگ) و در فهرست وزن‌دار `ItemField` ← ۲. اثرش در `SnakeGame.interact/apply` ← ۳. مدل در `make_models.py` و `MeshId.of` ← ۴. نام و توضیح در هر دو `strings.xml` و `ui/ItemText` ← ۵. تست در `ItemRulesTest`.
+
+**Files:** `game/ItemType.java` · `game/ItemField.java` · `game/Effects.java` · `ui/ItemText.java`
 
 ### ۱۱-۶. صدا
 - تصمیم «چه صدایی، کِی» در `scene/SoundCues` است (Java خالص و تست‌شده)؛ `audio/GameAudio` فقط اجرا می‌کند و فقط از رشته‌ی UI صدا زده می‌شود.
@@ -152,7 +166,7 @@ blender -b --factory-startup -P tools/blender/make_models.py -- app/src/main/ass
 برنامه هیچ مجوز اندرویدی و دسترسی شبکه ندارد و داده‌ی شخصی جمع نمی‌کند.
 
 ## ۱۴. داده
-SharedPreferences با نام `snake`: کلید `best_score` (امتیاز) و `muted` (قطع صدا).
+SharedPreferences با نام `snake`: `best_score_1` تا `best_score_5` (رکورد هر سطح)، `level` (سطح) و `muted` (قطع صدا). کلید قدیمی `best_score` رکورد سطح ۳ حساب می‌شود.
 
 ## ۱۵. Cross-cutting
 - **زبان:** `res/values/strings.xml` (انگلیسی) و `res/values-fa/strings.xml`؛ اعداد با `NumberFormat` زبان گوشی.
@@ -164,7 +178,10 @@ SharedPreferences با نام `snake`: کلید `best_score` (امتیاز) و `
 
 | موضوع | محل |
 |---|---|
-| اندازه‌ی برد، سرعت، جایزه | `game/SnakeGame.java` |
+| اندازه‌ی برد، کمترین طول، زنجیره، جایزه‌ی طلایی | `game/SnakeGame.java` |
+| سرعت و تعداد خطر هر سطح | `game/Difficulty.java` |
+| امتیاز، عمر، سرعت و رنگ آیتم‌ها | `game/ItemType.java` |
+| فاصله‌ی ظاهر شدن و مدت قدرت‌ها | `game/ItemField.java` · `game/Effects.java` |
 | زاویه و فاصله‌ی دوربین‌ها | `scene/CameraRig.java` |
 | دامنه و طول موج مارپیچ | `scene/BodyPath.java` |
 
@@ -177,7 +194,7 @@ SharedPreferences با نام `snake`: کلید `best_score` (امتیاز) و `
 gradle :app:testDebugUnitTest
 ```
 
-۴۳ تست JVM برای قواعد، مسیر بدن، دوربین، ماتریس‌ها، فایل‌های مدل و صدا، انتخاب صدا و معنای ورودی‌ها. نام‌گذاری: `subject_expectedBehaviour`. رسم OpenGL و لایه‌ی UI تست خودکار ندارند (§۲۲).
+۷۴ تست JVM برای قواعد، آیتم‌ها و سطح‌ها، جهش و ترمز و مار دشمن، مسیر بدن، دوربین، ماتریس‌ها، فایل‌های مدل و صدا، انتخاب صدا و معنای ورودی‌ها. نام‌گذاری: `subject_expectedBehaviour`. رسم OpenGL و لایه‌ی UI تست خودکار ندارند (§۲۲).
 
 ## ۱۹. Build و استقرار
 
@@ -208,6 +225,8 @@ gradle -I tools/gradle/mirror.init.gradle :app:assembleDebug
 |---|---|---|
 | هنوز روی گوشی یا شبیه‌ساز اجرا نشده | حس کنترل، کارایی و ظاهر HUD تأیید نشده | نصب APK و آزمون دستی |
 | صداها شنیده و روی گوشی آزموده نشده‌اند | بلندی و حلقه‌ی موسیقی تأیید نشده | آزمون روی گوشی |
+| تعادل آیتم‌ها و سطح‌ها با بازیکن واقعی سنجیده نشده | ممکن است سخت یا آسان باشد | بازی کردن و تنظیم عددهای §۱۶ |
+| HUD و صفحه‌ی تنظیمات دیده نشده‌اند | هم‌پوشانی احتمالی روی صفحه‌های کوچک | آزمون روی گوشی |
 | Gradle wrapper ندارد | Gradle 9.1 باید روی سیستم باشد | افزودن wrapper |
 | `targetSdk` برابر 34 و دو کتابخانه‌ی قدیمی بی‌استفاده | هشدار lint | به‌روزرسانی جداگانه |
 
@@ -215,6 +234,8 @@ gradle -I tools/gradle/mirror.init.gradle :app:assembleDebug
 
 | تاریخ | تغییر | breaking؟ |
 |---|---|---|
+| 2026-12-25 | جهش و ترمز در نمای بالا و مار دشمن | خیر |
+| 2026-12-25 | شیشه‌های جادویی، خطرها، جایزه‌های متحرک، پنج سطح و تنظیمات؛ رکورد هر سطح جدا | خیر |
 | 2026-12-25 | افزودن توقف و `deploy-android.bat` | خیر |
 | 2026-12-25 | افزودن صدا و دکمه‌ی قطع و وصل | خیر |
 | 2026-12-25 | رسم دوبعدی `Canvas` با بازی سه‌بعدی، دو نما و مدل‌های Blender جایگزین شد | خیر (فقط داده‌ی محلی) |

@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import com.fantasy.snake.game.Cell;
 import com.fantasy.snake.game.FoodType;
 import com.fantasy.snake.game.GameEvent;
+import com.fantasy.snake.game.ItemType;
 import com.fantasy.snake.game.SnakeGame;
 
 import org.junit.Test;
@@ -18,8 +19,21 @@ public class SoundCuesTest {
         assertEquals(SoundCues.Sound.EAT, of(GameEvent.Type.ATE, FoodType.BANANA));
         assertEquals(SoundCues.Sound.GOLDEN, of(GameEvent.Type.ATE, FoodType.GOLDEN_APPLE));
         assertEquals(SoundCues.Sound.BONUS, of(GameEvent.Type.BONUS_APPEARED, FoodType.GOLDEN_APPLE));
-        assertEquals(SoundCues.Sound.CRASH, of(GameEvent.Type.DIED, null));
+        assertEquals(SoundCues.Sound.CRASH, of(GameEvent.Type.DIED, (FoodType) null));
         assertNull(of(GameEvent.Type.BONUS_EXPIRED, FoodType.GOLDEN_APPLE));
+    }
+
+    @Test
+    public void itemEvents_haveTheirOwnSounds() {
+        assertEquals(SoundCues.Sound.MAGIC, of(GameEvent.Type.PICKUP, ItemType.SLOW));
+        assertEquals(SoundCues.Sound.PRIZE, of(GameEvent.Type.PRIZE, ItemType.MOUSE));
+        assertEquals(SoundCues.Sound.BOOM, of(GameEvent.Type.HIT, ItemType.BOMB));
+        assertEquals(SoundCues.Sound.HURT, of(GameEvent.Type.HIT, ItemType.THORN));
+        assertEquals(SoundCues.Sound.SHIELD, of(GameEvent.Type.SHIELD_USED, ItemType.BOMB));
+        assertEquals(SoundCues.Sound.GHOST, of(GameEvent.Type.GHOST_USED, (ItemType) null));
+        assertEquals(SoundCues.Sound.DASH, of(GameEvent.Type.DASH, (ItemType) null));
+        assertEquals(SoundCues.Sound.BRAKE, of(GameEvent.Type.BRAKE, (ItemType) null));
+        assertEquals(SoundCues.Sound.HISS, of(GameEvent.Type.RIVAL_APPEARED, (ItemType) null));
     }
 
     @Test
@@ -37,7 +51,11 @@ public class SoundCuesTest {
         assertTrue("SoundPool accepts 0.5 to 2", SoundCues.musicRate(1f) <= 2f);
     }
 
+    private static SoundCues.Sound of(GameEvent.Type type, ItemType item) {
+        return SoundCues.of(new GameEvent(type, null, item, false, 0, new Cell(0, 0)));
+    }
+
     private static SoundCues.Sound of(GameEvent.Type type, FoodType food) {
-        return SoundCues.of(new GameEvent(type, food, new Cell(0, 0)));
+        return SoundCues.of(new GameEvent(type, food, null, false, 0, new Cell(0, 0)));
     }
 }

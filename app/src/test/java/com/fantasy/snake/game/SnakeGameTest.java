@@ -11,10 +11,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import org.junit.Before;
 import org.junit.Test;
 
 public class SnakeGameTest {
     private final SnakeGame game = new SnakeGame(new Random(1));
+
+    /** آیتم‌های تصادفی در ItemRulesTest جدا سنجیده می‌شوند. */
+    @Before
+    public void noRandomItems() {
+        game.setSpawning(false);
+    }
 
     @Test
     public void newGame_isReadyWithFiveCellsHeadingUp() {
@@ -81,6 +88,7 @@ public class SnakeGameTest {
     @Test
     public void crossingTheEdge_continuesOnTheOtherSide() {
         SnakeGame edge = new SnakeGame(new Random(3));
+        edge.setSpawning(false);
         edge.start();
         edge.turnLeft();
         for (int i = 0; i < 12; i++) step(edge);
@@ -108,20 +116,21 @@ public class SnakeGameTest {
     @Test
     public void fifthFood_bringsGoldenAppleWorthFivePoints() {
         game.start();
-        eatUntilScore(SnakeGame.BONUS_EVERY);
+        eatFoods(SnakeGame.BONUS_EVERY);
         assertNotNull(game.bonus());
         assertEquals(FoodType.GOLDEN_APPLE, game.bonus().type);
 
         int before = game.score();
         while (game.bonus() != null && game.state() == SnakeGame.State.PLAYING) stepToward(game.bonus().cell);
 
-        assertEquals(before + 5, game.score());
+        // ضریب زنجیره روی امتیاز سیب طلایی هم اعمال می‌شود
+        assertEquals(before + FoodType.GOLDEN_APPLE.points * game.combo(), game.score());
     }
 
     @Test
     public void goldenApple_disappearsAfterItsTime() {
         game.start();
-        eatUntilScore(SnakeGame.BONUS_EVERY);
+        eatFoods(SnakeGame.BONUS_EVERY);
         for (float passed = 0f; passed < SnakeGame.BONUS_SECONDS + 0.5f; passed += 0.01f) game.update(0.01f);
         assertNull(game.bonus());
     }
@@ -177,8 +186,8 @@ public class SnakeGameTest {
         return types;
     }
 
-    private void eatUntilScore(int score) {
-        while (game.score() < score && game.state() == SnakeGame.State.PLAYING) stepToward(game.food().cell);
+    private void eatFoods(int count) {
+        while (game.eaten() < count && game.state() == SnakeGame.State.PLAYING) stepToward(game.food().cell);
         assertEquals(SnakeGame.State.PLAYING, game.state());
     }
 

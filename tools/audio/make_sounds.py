@@ -154,8 +154,87 @@ def crash():
     return out
 
 
+def magic():
+    """Drinking a magic bottle: a rising shimmer."""
+    out = buffer(0.7)
+    tone(out, 0.0, 0.45, pitch(60), 0.35, sine, attack=0.02, release=0.1, end_freq=pitch(84))
+    for i, note in enumerate((72, 76, 79, 84, 88)):
+        tone(out, 0.12 + i * 0.06, 0.3, pitch(note), 0.3, bell, decay=0.12)
+    return out
+
+
+def hurt():
+    out = buffer(0.4)
+    noise(out, 0.0, 0.12, 0.55, 0.04, smooth=0.6)
+    tone(out, 0.0, 0.3, 320, 0.7, triangle, decay=0.12, end_freq=110)
+    return out
+
+
+def boom():
+    out = buffer(0.9)
+    noise(out, 0.0, 0.7, 1.0, 0.18, smooth=0.9)
+    noise(out, 0.0, 0.1, 0.6, 0.03, smooth=0.2)
+    tone(out, 0.0, 0.7, 120, 0.9, sine, decay=0.25, end_freq=32)
+    return out
+
+
+def shield():
+    out = buffer(0.6)
+    tone(out, 0.0, 0.55, pitch(83), 0.5, bell, decay=0.14)
+    tone(out, 0.0, 0.55, pitch(90), 0.3, bell, decay=0.20)
+    noise(out, 0.0, 0.04, 0.4, 0.01)
+    return out
+
+
+def ghost():
+    out = buffer(0.8)
+    for detune in (0.0, 0.13):
+        tone(out, 0.0, 0.75, pitch(62 + detune), 0.35, warm, attack=0.18, release=0.3, end_freq=pitch(79 + detune))
+    noise(out, 0.05, 0.6, 0.12, 0.3, smooth=0.75)
+    return out
+
+
+def prize():
+    out = buffer(0.45)
+    tone(out, 0.0, 0.1, pitch(84), 0.55, warm, decay=0.09, end_freq=pitch(91))
+    tone(out, 0.11, 0.3, pitch(96), 0.5, bell, decay=0.1)
+    return out
+
+
+def dash():
+    out = buffer(0.3)
+    noise(out, 0.0, 0.26, 0.45, 0.12, smooth=0.45)
+    tone(out, 0.0, 0.2, 240, 0.45, warm, attack=0.02, end_freq=760)
+    return out
+
+
+def brake():
+    out = buffer(0.28)
+    noise(out, 0.0, 0.22, 0.5, 0.09)
+    tone(out, 0.0, 0.22, 980, 0.3, triangle, decay=0.12, end_freq=430)
+    return out
+
+
+def hiss():
+    """The rival snake shows up: a long hiss over two low warning notes."""
+    out = buffer(1.0)
+    noise(out, 0.0, 0.9, 0.8, 0.45)
+    for start, note in ((0.05, 45), (0.4, 44)):
+        tone(out, start, 0.3, pitch(note), 0.4, warm, attack=0.03, release=0.1)
+    return out
+
+
 save("music", music(), 0.80)
 save("eat", eat(), 0.85)
 save("golden", golden(), 0.80)
 save("bonus", bonus(), 0.70)
 save("crash", crash(), 0.90)
+save("magic", magic(), 0.80)
+save("hurt", hurt(), 0.85)
+save("boom", boom(), 0.95)
+save("shield", shield(), 0.75)
+save("ghost", ghost(), 0.70)
+save("prize", prize(), 0.80)
+save("dash", dash(), 0.75)
+save("brake", brake(), 0.65)
+save("hiss", hiss(), 0.85)

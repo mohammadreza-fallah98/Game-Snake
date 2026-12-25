@@ -1,6 +1,7 @@
 package com.fantasy.snake.scene;
 
 import com.fantasy.snake.game.FoodType;
+import com.fantasy.snake.game.ItemType;
 
 /** مدل‌های صحنه. آن‌ها که نام فایل دارند از Blender می‌آیند، بقیه در کد ساخته می‌شوند. */
 public enum MeshId {
@@ -19,6 +20,22 @@ public enum MeshId {
     MUSHROOM("mushroom"),
     GRASS("grass"),
     FLOWER("flower"),
+    POTION_GHOST("potion_ghost"),
+    POTION_SHIELD("potion_shield"),
+    POTION_SLOW("potion_slow"),
+    POTION_TURBO("potion_turbo"),
+    POTION_MAGNET("potion_magnet"),
+    POTION_SHRINK("potion_shrink"),
+    POTION_MYSTERY("potion_mystery"),
+    POTION_POISON("potion_poison"),
+    HAZARD_THORN("hazard_thorn"),
+    HAZARD_BOMB("hazard_bomb"),
+    HAZARD_SPIKE_BALL("hazard_spike_ball"),
+    PRIZE_MOUSE("prize_mouse"),
+    PRIZE_BUTTERFLY("prize_butterfly"),
+    PRIZE_STAR("prize_star"),
+    RIVAL_HEAD("rival_head"),
+    BUBBLE(null),
     DISC(null),
     RING(null),
     BEAM(null);
@@ -27,6 +44,39 @@ public enum MeshId {
 
     MeshId(String file) {
         this.file = file;
+    }
+
+    public static MeshId of(ItemType type) {
+        switch (type) {
+            case GHOST:
+                return POTION_GHOST;
+            case SHIELD:
+                return POTION_SHIELD;
+            case SLOW:
+                return POTION_SLOW;
+            case TURBO:
+                return POTION_TURBO;
+            case MAGNET:
+                return POTION_MAGNET;
+            case SHRINK:
+                return POTION_SHRINK;
+            case MYSTERY:
+                return POTION_MYSTERY;
+            case POISON:
+                return POTION_POISON;
+            case THORN:
+                return HAZARD_THORN;
+            case BOMB:
+                return HAZARD_BOMB;
+            case SPIKE_BALL:
+                return HAZARD_SPIKE_BALL;
+            case MOUSE:
+                return PRIZE_MOUSE;
+            case BUTTERFLY:
+                return PRIZE_BUTTERFLY;
+            default:
+                return PRIZE_STAR;
+        }
     }
 
     public static MeshId of(FoodType type) {

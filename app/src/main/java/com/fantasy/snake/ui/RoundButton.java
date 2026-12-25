@@ -12,7 +12,7 @@ import android.view.View;
 /** دکمه‌ی گرد بازی با فلش یا آیکون دوربین. فلش‌ها روی لمس اول (بدون تأخیر) عمل می‌کنند. */
 @SuppressLint("ViewConstructor")
 public final class RoundButton extends View {
-    public enum Icon { UP, RIGHT, DOWN, LEFT, CAMERA, SOUND, PAUSE }
+    public enum Icon { UP, RIGHT, DOWN, LEFT, CAMERA, SOUND, PAUSE, SETTINGS }
 
     private final Icon icon;
     private final boolean actOnDown;
@@ -63,7 +63,20 @@ public final class RoundButton extends View {
         if (icon == Icon.CAMERA) drawCamera(canvas, cx, cy, radius);
         else if (icon == Icon.SOUND) drawSpeaker(canvas, cx, cy, radius);
         else if (icon == Icon.PAUSE) drawPause(canvas, cx, cy, radius);
+        else if (icon == Icon.SETTINGS) drawGear(canvas, cx, cy, radius);
         else drawArrow(canvas, cx, cy, radius);
+    }
+
+    private void drawGear(Canvas canvas, float cx, float cy, float radius) {
+        canvas.save();
+        for (int tooth = 0; tooth < 8; tooth++) {
+            canvas.drawRect(cx - radius * 0.09f, cy - radius * 0.56f, cx + radius * 0.09f, cy - radius * 0.30f, glyph);
+            canvas.rotate(45f, cx, cy);
+        }
+        canvas.restore();
+        canvas.drawCircle(cx, cy, radius * 0.38f, glyph);
+        fill.setColor(0xFF23114A);
+        canvas.drawCircle(cx, cy, radius * 0.16f, fill);
     }
 
     /** دو میله‌ی توقف؛ وقتی بازی متوقف است مثلث ادامه. */

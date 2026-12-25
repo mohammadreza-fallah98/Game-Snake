@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import com.fantasy.snake.game.Difficulty;
 import com.fantasy.snake.game.Direction;
 import com.fantasy.snake.game.SnakeGame;
 
@@ -27,11 +28,11 @@ public class GameSessionTest {
     public void chaseView_turnsRelativeToTheSnakeAndIgnoresVerticalSwipes() {
         session.tap(true);
         run(0.05f);
-        session.swipe(Direction.DOWN);
-        session.swipe(Direction.RIGHT);
+        session.swipe(Direction.DOWN, true);
+        session.swipe(Direction.RIGHT, true);
         run(0.25f);
         assertEquals(Direction.RIGHT, session.game().direction());
-        session.swipe(Direction.RIGHT);
+        session.swipe(Direction.RIGHT, true);
         run(0.25f);
         assertEquals("right of east is south", Direction.DOWN, session.game().direction());
     }
@@ -42,10 +43,10 @@ public class GameSessionTest {
         session.tap(false);
         run(0.05f);
         session.tap(false);
-        session.swipe(Direction.LEFT);
+        session.swipe(Direction.LEFT, true);
         run(0.25f);
         assertEquals(Direction.LEFT, session.game().direction());
-        session.swipe(Direction.DOWN);
+        session.swipe(Direction.DOWN, true);
         run(0.25f);
         assertEquals(Direction.DOWN, session.game().direction());
     }
@@ -69,10 +70,10 @@ public class GameSessionTest {
         session.tap(true);
         run(1.4f);
         HudState hud = session.hud();
-        assertEquals(1, hud.score);
-        assertEquals(1, hud.best);
-        assertTrue(hud.newBest);
-        assertEquals((SnakeGame.START_LENGTH + 1) * 2, hud.snake.length);
+        assertEquals(1, hud.tally.score);
+        assertEquals(1, hud.tally.best);
+        assertTrue(hud.tally.newBest);
+        assertEquals((SnakeGame.START_LENGTH + 1) * 2, hud.radar.snake.length);
     }
 
     @Test
@@ -102,7 +103,7 @@ public class GameSessionTest {
         run(0.5f);
         assertEquals("effects stand still", frozen, session.time(), 0f);
 
-        session.swipe(Direction.LEFT);
+        session.swipe(Direction.LEFT, true);
         run(0.3f);
 
         assertEquals(SnakeGame.State.PLAYING, session.game().state());
@@ -116,6 +117,57 @@ public class GameSessionTest {
         assertEquals(SnakeGame.State.PAUSED, session.hud().state);
         session.togglePause();
         assertEquals(SnakeGame.State.PLAYING, session.hud().state);
+    }
+
+    @Test
+    public void changingTheLevel_startsAFreshGameWithThatLevelsRecord() {
+        session.tap(true);
+        run(0.5f);
+
+        session.setDifficulty(Difficulty.HARD, 12);
+
+        HudState hud = session.hud();
+        assertEquals(SnakeGame.State.READY, hud.state);
+        assertEquals(4, hud.level);
+        assertEquals(12, hud.tally.best);
+        assertEquals(0, hud.tally.score);
+    }
+
+    @Test
+    public void topView_pressingTheSameWayLeapsAndTheOppositeWayBrakes() {
+        session.toggleView();
+        session.tap(true);
+        run(0.3f);
+
+        session.press(Direction.UP);
+        assertTrue(session.game().isDashing());
+
+        session.press(Direction.DOWN);
+        assertFalse(session.game().isDashing());
+        assertTrue(session.game().isBraking());
+    }
+
+    @Test
+    public void topView_aContinuingSwipeDoesNotLeap() {
+        session.toggleView();
+        session.tap(true);
+        run(0.3f);
+
+        session.swipe(Direction.UP, false);
+
+        assertFalse(session.game().isDashing());
+    }
+
+    @Test
+    public void chaseView_hasNoLeapOrBrake() {
+        session.tap(true);
+        run(0.3f);
+
+        session.swipe(Direction.UP, true);
+        session.swipe(Direction.DOWN, true);
+
+        assertFalse(session.game().isDashing());
+        assertFalse(session.game().isBraking());
     }
 
     private void die() {
