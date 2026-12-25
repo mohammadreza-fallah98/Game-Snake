@@ -70,6 +70,9 @@ def main():
         save(backdrop(layer), f"mipmap-{density}", "ic_launcher_background")
 
     save(logo.resize((384, 384), Image.LANCZOS), "drawable-nodpi", "logo")
+    # start screen: the sharp logo over a soft fill of the same artwork
+    save(logo.resize((1080, 1080), Image.LANCZOS), "drawable-nodpi", "splash_logo")
+    save(backdrop(540), "drawable-nodpi", "splash_back")
 
     adaptive = ('<?xml version="1.0" encoding="utf-8"?>\n'
                 '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'

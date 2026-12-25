@@ -14,6 +14,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 
 import com.fantasy.snake.audio.GameAudio;
 import com.fantasy.snake.game.Difficulty;
@@ -43,6 +44,8 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
     private static final String STAGE = "stage";
     private static final String LANGUAGE = "language";
     private static final String DEFAULT_LANGUAGE = "fa";
+    private static final long SPLASH_MILLIS = 1500L;
+    private static final long SPLASH_FADE_MILLIS = 250L;
     private static final String UNLOCKED = "unlocked_stage";
     private static final String MUTED = "muted";
 
@@ -110,7 +113,29 @@ public class MainActivity extends Activity implements GameRenderer.Listener, Hud
         root.addView(surface);
         root.addView(hud);
         addControls(root);
+        // فقط هنگام باز شدن برنامه، نه بعد از عوض کردن زبان
+        if (savedInstanceState == null && getLastNonConfigurationInstance() == null) showSplash(root);
         setContentView(root);
+    }
+
+    /** لوگو تمام صفحه را می‌پوشاند و بعد از ۱.۵ ثانیه محو می‌شود. */
+    private void showSplash(FrameLayout root) {
+        FrameLayout splash = new FrameLayout(this);
+        // لمس‌ها به بازی زیر آن نمی‌رسند
+        splash.setClickable(true);
+        ImageView back = new ImageView(this);
+        back.setImageResource(R.drawable.splash_back);
+        back.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.splash_logo);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setContentDescription(getString(R.string.app_name));
+        splash.addView(back);
+        splash.addView(logo);
+        root.addView(splash);
+        // شمارش از وقتی که صفحه واقعاً روی نمایشگر آمده است
+        splash.post(() -> splash.postDelayed(() -> splash.animate().alpha(0f).setDuration(SPLASH_FADE_MILLIS)
+                .withEndAction(() -> root.removeView(splash)), SPLASH_MILLIS));
     }
 
     private void addControls(FrameLayout root) {

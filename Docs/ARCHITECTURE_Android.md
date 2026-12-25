@@ -64,7 +64,7 @@ flowchart LR
 | `tools/gradle/mirror.init.gradle` | مخزن Google را از mirror هم می‌خواند | آرگومان `-I` به Gradle | — | فقط وقتی `dl.google.com` جواب نمی‌دهد |
 | `deploy-android.bat` | نسخه را از `versionName` می‌خواند، SDK و JDK و Gradle را پیدا می‌کند، APK می‌سازد و در `Release/APK/` ذخیره می‌کند؛ اگر گوشی وصل باشد نصب و اجرا می‌کند | ندارد (دوبار کلیک) | `Release/APK/fantasy-snake-debug-<تاریخ>-<نسخه>.apk` | با کلید debug امضا می‌شود و برای انتشار نیست؛ چیزی را از گوشی حذف نمی‌کند |
 | `tools/android/find_sdk.ps1` | پوشه‌ی Android SDK را پیدا می‌کند: `ANDROID_HOME`، `local.properties`، `fallah.config.json`، مسیر پیش‌فرض | ندارد | مسیر SDK | کمکی `deploy-android.bat` |
-| `tools/icon/make_icons.py` | آیکون‌های برنامه (معمولی، گرد، adaptive) و لوگوی داخل بازی را می‌سازد؛ به Pillow نیاز دارد | تصویر مربع قاب‌دار، پیش‌فرض `Resource/icon/logo.jpg` | `res/mipmap-*` و `res/drawable-nodpi/logo.webp` | تصویر اصلی در git نیست؛ خروجی‌ها commit می‌شوند |
+| `tools/icon/make_icons.py` | آیکون‌های برنامه (معمولی، گرد، adaptive) و لوگوی داخل بازی را می‌سازد؛ به Pillow نیاز دارد | تصویر مربع قاب‌دار، پیش‌فرض `Resource/icon/logo.jpg` | `res/mipmap-*` و `res/drawable-nodpi/` (`logo`، `splash_logo`، `splash_back`) | تصویر اصلی در git نیست؛ خروجی‌ها commit می‌شوند |
 | `tools/audio/make_sounds.py` | همه‌ی صداها را می‌سازد | پوشه‌ی خروجی (اختیاری) | `res/raw/*.wav` | صداها را دستی ویرایش نکنید |
 | `tools/blender/make_models.py` | همه‌ی مدل‌ها را می‌سازد و export می‌کند | پوشه‌ی assets، مسیر `.blend`، مسیر PNG | `*.mesh`، `.blend`، تصویر پیش‌نمایش | مدل‌ها را دستی ویرایش نکنید؛ همین اسکریپت منبع آن‌هاست |
 
@@ -201,7 +201,7 @@ SharedPreferences با نام `snake`: `best_score_1` تا `best_score_5` (رک�
 | دامنه و طول موج مارپیچ | `scene/BodyPath.java` |
 
 ## ۱۷. راه‌اندازی
-`MainActivity.onCreate`: خواندن رکورد ← ساخت `GameSession` ← `GLSurfaceView` (نسخه‌ی ES و EGL پیش از `setRenderer`) ← افزودن HUD و دکمه‌ها. منابع GPU در `onSurfaceCreated` ساخته می‌شوند.
+`MainActivity.onCreate` (در باز شدن تازه، صفحه‌ی لوگو ۱.۵ ثانیه روی همه‌چیز می‌ماند): خواندن رکورد ← ساخت `GameSession` ← `GLSurfaceView` (نسخه‌ی ES و EGL پیش از `setRenderer`) ← افزودن HUD و دکمه‌ها. منابع GPU در `onSurfaceCreated` ساخته می‌شوند.
 
 ## ۱۸. تست
 
