@@ -1,3 +1,28 @@
 <resources>
     <string name="app_name">Fantasy Snake</string>
+    <string name="hud_score">Score: %1$s</string>
+    <string name="hud_best">Best: %1$s</string>
+    <string name="hud_bonus">Golden apple</string>
+    <string name="hud_ready_title">Tap to start</string>
+    <string name="hud_ready_hint_chase">Tap the left or right side to turn</string>
+    <string name="hud_ready_hint_top">Swipe or use the arrows to steer</string>
+    <string name="hud_game_over">GAME OVER</string>
+    <string name="hud_new_best">New record!</string>
+    <string name="hud_restart">Tap to play again</string>
+    <string name="view_label_top">TOP</string>
+    <string name="view_label_chase">3D</string>
+    <string name="view_to_top">Switch to the top view</string>
+    <string name="view_to_chase">Switch to the third-person view</string>
+    <string name="hud_paused">Paused</string>
+    <string name="hud_resume_hint">Tap to continue</string>
+    <string name="pause_game">Pause the game</string>
+    <string name="resume_game">Resume the game</string>
+    <string name="sound_on">Turn sound on</string>
+    <string name="sound_off">Turn sound off</string>
+    <string name="turn_left">Turn left</string>
+    <string name="turn_right">Turn right</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="move_left">Move left</string>
+    <string name="move_right">Move right</string>
 </resources>

@@ -1,0 +1,161 @@
+"""Synthesizes every sound of the game into app/src/main/res/raw. Original material, standard library only.
+
+Usage:  python tools/audio/make_sounds.py [output_dir]
+"""
+
+import math
+import pathlib
+import random
+import struct
+import sys
+import wave
+
+RATE = 22050
+OUTPUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "app/src/main/res/raw")
+random.seed(5)
+
+
+def buffer(seconds):
+    return [0.0] * round(seconds * RATE)
+
+
+def pitch(note):
+    """Frequency of a MIDI note number."""
+    return 440.0 * 2 ** ((note - 69) / 12)
+
+
+def sine(p):
+    return math.sin(2 * math.pi * p)
+
+
+def triangle(p):
+    return 2 * abs(2 * (p % 1) - 1) - 1
+
+
+def warm(p):
+    return (sine(p) + 0.28 * sine(2 * p) + 0.10 * sine(3 * p)) / 1.38
+
+
+def bell(p):
+    return (sine(p) + 0.35 * sine(2.76 * p)) / 1.35
+
+
+def tone(out, start, seconds, freq, volume, shape=sine, attack=0.005, decay=None, release=0.02, end_freq=None,
+         wrap=False):
+    """Adds one note. With wrap, a tail past the end continues at the beginning (seamless loop)."""
+    count = round(seconds * RATE)
+    first = round(start * RATE)
+    phase = 0.0
+    for i in range(count):
+        t = i / RATE
+        phase += (freq if end_freq is None else freq * (end_freq / freq) ** (i / count)) / RATE
+        envelope = min(1.0, t / attack) * min(1.0, (seconds - t) / release)
+        if decay:
+            envelope *= math.exp(-t / decay)
+        index = first + i
+        if wrap:
+            index %= len(out)
+        elif index >= len(out):
+            break
+        out[index] += shape(phase) * envelope * volume
+
+
+def noise(out, start, seconds, volume, decay, smooth=0.0, wrap=False):
+    """Noise burst; smooth between 0 (bright hiss) and 1 (dull rumble)."""
+    first = round(start * RATE)
+    held = 0.0
+    previous = 0.0
+    for i in range(round(seconds * RATE)):
+        t = i / RATE
+        value = random.uniform(-1, 1)
+        if smooth > 0:
+            held += (1 - smooth) * (value - held)
+            value = held * (1 + 2 * smooth)
+        else:
+            value, previous = (value - previous) / 2, value
+        index = first + i
+        if wrap:
+            index %= len(out)
+        elif index >= len(out):
+            break
+        out[index] += value * volume * math.exp(-t / decay) * min(1.0, (seconds - t) / 0.01)
+
+
+def save(name, samples, peak):
+    loudest = max(abs(s) for s in samples)
+    scale = peak * 32767 / loudest
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(OUTPUT / f"{name}.wav"), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(RATE)
+        out.writeframes(struct.pack(f"<{len(samples)}h", *(round(s * scale) for s in samples)))
+    print(f"SOUND {name}: {len(samples) / RATE:.2f} s, {len(samples) * 2 // 1024} KiB")
+
+
+def music():
+    """Eight bars of A minor at 112 bpm that loop without a seam."""
+    beat = 60 / 112
+    bar = 4 * beat
+    out = buffer(8 * bar)
+    chords = [(57, 60, 64), (53, 57, 60), (60, 64, 67), (55, 59, 62),
+              (57, 60, 64), (53, 57, 60), (50, 53, 57), (52, 56, 59)]
+    for number, chord in enumerate(chords):
+        start = number * bar
+        for note in chord:
+            tone(out, start, bar + 0.35, pitch(note), 0.055, warm, attack=0.35, release=0.4, wrap=True)
+        for step in (0, 2, 3.5):
+            tone(out, start + step * beat, 0.5, pitch(chord[0] - 24), 0.22, triangle, decay=0.28, wrap=True)
+        climb = [chord[0], chord[1], chord[2], chord[0] + 12, chord[2], chord[1], chord[2], chord[0] + 12]
+        for eighth, note in enumerate(climb):
+            at = start + eighth * beat / 2
+            tone(out, at, 0.3, pitch(note + 12), 0.085, triangle, decay=0.11, wrap=True)
+            tone(out, at + 0.75 * beat, 0.3, pitch(note + 12), 0.028, triangle, decay=0.11, wrap=True)
+        for quarter in range(4):
+            if quarter % 2 == 0:
+                tone(out, start + quarter * beat, 0.18, 120, 0.28, sine, decay=0.07, end_freq=42, wrap=True)
+            noise(out, start + (quarter + 0.5) * beat, 0.07, 0.05, 0.02, wrap=True)
+    melody = [(4, 0, 76, 1.5), (4, 1.5, 72, 0.5), (4, 2, 69, 2), (5, 0, 72, 1), (5, 1, 74, 1), (5, 2, 77, 2),
+              (6, 0, 74, 1.5), (6, 1.5, 77, 0.5), (6, 2, 81, 2), (7, 0, 80, 1), (7, 1, 76, 1), (7, 2, 71, 2)]
+    for number, offset, note, length in melody:
+        tone(out, number * bar + offset * beat, length * beat + 0.3, pitch(note), 0.075, bell, decay=0.5, wrap=True)
+    return out
+
+
+def eat():
+    out = buffer(0.22)
+    noise(out, 0.0, 0.05, 0.35, 0.015, smooth=0.5)
+    tone(out, 0.0, 0.09, pitch(69), 0.6, warm, decay=0.08, end_freq=pitch(76))
+    tone(out, 0.075, 0.14, pitch(81), 0.6, warm, decay=0.06)
+    return out
+
+
+def golden():
+    out = buffer(0.75)
+    for i, note in enumerate((76, 80, 83, 88, 92)):
+        tone(out, i * 0.07, 0.45, pitch(note), 0.4, bell, decay=0.18)
+    return out
+
+
+def bonus():
+    """Calls attention to a golden apple that just appeared."""
+    out = buffer(0.6)
+    for i, note in enumerate((88, 83, 88)):
+        tone(out, i * 0.11, 0.35, pitch(note), 0.4, bell, decay=0.12)
+    return out
+
+
+def crash():
+    out = buffer(1.5)
+    noise(out, 0.0, 0.3, 0.8, 0.08, smooth=0.85)
+    tone(out, 0.0, 0.45, 190, 0.7, triangle, decay=0.2, end_freq=45)
+    for start, note, length in ((0.38, 69, 0.22), (0.60, 65, 0.22), (0.82, 57, 0.65)):
+        tone(out, start, length, pitch(note), 0.35, warm, attack=0.02, decay=0.4, release=0.1)
+    return out
+
+
+save("music", music(), 0.80)
+save("eat", eat(), 0.85)
+save("golden", golden(), 0.80)
+save("bonus", bonus(), 0.70)
+save("crash", crash(), 0.90)

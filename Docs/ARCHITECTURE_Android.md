@@ -1,0 +1,220 @@
+# Fantasy Snake / Android — معماری فنی
+
+> آخرین به‌روزرسانی: 2026-12-25 · استک: Android (Java) + OpenGL ES 2.0 + Blender
+
+## فهرست
+۰-الف نمودار · ۰-ب پورت‌ها · ۰-ج فایل‌های build · ۹ Stack · ۱۰ پوشه‌ها · ۱۱ الگوها · ۱۲ API · ۱۳ امنیت · ۱۴ داده · ۱۵ Cross-cutting · ۱۶ پیکربندی · ۱۷ راه‌اندازی · ۱۸ تست · ۱۹ Build · ۲۰ موجودیت‌های پایه · ۲۱ تفاوت‌ها · ۲۲ شکاف‌ها · ۲۳ تاریخچه
+
+## ۰-الف. خلاصه‌ی فنی و نمودار کلی
+
+| لایه | فناوری | نسخه | نقش |
+|---|---|---|---|
+| زبان | Java (سطح 1.8) | JDK 21 برای build | کل برنامه |
+| رسم | OpenGL ES | 2.0 | صحنه‌ی سه‌بعدی |
+| مدل‌سازی | Blender + Python | 5.2.2 | تولید مدل‌ها در زمان توسعه |
+| صدا | SoundPool | اندروید | جلوه‌ها و موسیقی |
+| ساخت صدا | Python (کتابخانه‌ی استاندارد) | 3 | تولید فایل‌های WAV در زمان توسعه |
+| ذخیره | SharedPreferences | — | بهترین امتیاز |
+
+```mermaid
+flowchart LR
+    classDef client fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    classDef app fill:#ecfdf5,stroke:#059669,color:#0f172a
+    classDef data fill:#fff7ed,stroke:#ea580c,color:#0f172a
+
+    subgraph DEV["زمان توسعه"]
+        BL["Blender<br/>tools/blender/make_models.py"]
+        SND["Python<br/>tools/audio/make_sounds.py"]
+    end
+    subgraph APP["اپ اندروید (بدون پورت و شبکه)"]
+        UI["رشته‌ی UI<br/>HudView و دکمه‌ها"]
+        GL["رشته‌ی GL<br/>GameRenderer"]
+        CORE["GameSession<br/>منطق و صحنه (Java خالص)"]
+        AS["assets<br/>مدل و shader"]
+        AU["GameAudio<br/>SoundPool و res/raw"]
+    end
+    PREF[("SharedPreferences")]
+
+    BL -->|"فایل‌های .mesh"| AS
+    UI -->|"ورودی با queueEvent"| CORE
+    GL -->|"update و compose"| CORE
+    GL -->|"بارگذاری"| AS
+    GL -->|"HudState"| UI
+    UI -->|"ذخیره‌ی رکورد"| PREF
+    SND -->|"فایل‌های WAV"| AU
+    UI -->|"پخش صدا"| AU
+
+    class BL,SND client
+    class UI,GL,CORE,AS,AU app
+    class PREF data
+    style CORE stroke:#1d4ed8,stroke-width:4px
+```
+
+## ۰-ب. پورت‌ها و نحوه‌ی بالا آمدن
+
+| جزء | محیط | پورت | آدرس | محل تنظیم |
+|---|---|---|---|---|
+| اپ اندروید | همه | ندارد — آفلاین است | — | — |
+
+## ۰-ج. فایل‌های build و ساخت
+
+| فایل | چه می‌کند | ورودی | خروجی | نکته |
+|---|---|---|---|---|
+| `settings.gradle.kts` · `build.gradle.kts` · `app/build.gradle.kts` | تعریف build اندروید | task مثل `:app:assembleDebug` | `app/build/outputs/apk/` | Gradle wrapper ندارد؛ Gradle نصب‌شده لازم است |
+| `tools/gradle/mirror.init.gradle` | مخزن Google را از mirror هم می‌خواند | آرگومان `-I` به Gradle | — | فقط وقتی `dl.google.com` جواب نمی‌دهد |
+| `deploy-android.bat` | نسخه را از `versionName` می‌خواند، SDK و JDK و Gradle را پیدا می‌کند، APK می‌سازد و در `Release/APK/` ذخیره می‌کند؛ اگر گوشی وصل باشد نصب و اجرا می‌کند | ندارد (دوبار کلیک) | `Release/APK/fantasy-snake-debug-<تاریخ>-<نسخه>.apk` | با کلید debug امضا می‌شود و برای انتشار نیست؛ چیزی را از گوشی حذف نمی‌کند |
+| `tools/android/find_sdk.ps1` | پوشه‌ی Android SDK را پیدا می‌کند: `ANDROID_HOME`، `local.properties`، `fallah.config.json`، مسیر پیش‌فرض | ندارد | مسیر SDK | کمکی `deploy-android.bat` |
+| `tools/audio/make_sounds.py` | همه‌ی صداها را می‌سازد | پوشه‌ی خروجی (اختیاری) | `res/raw/*.wav` | صداها را دستی ویرایش نکنید |
+| `tools/blender/make_models.py` | همه‌ی مدل‌ها را می‌سازد و export می‌کند | پوشه‌ی assets، مسیر `.blend`، مسیر PNG | `*.mesh`، `.blend`، تصویر پیش‌نمایش | مدل‌ها را دستی ویرایش نکنید؛ همین اسکریپت منبع آن‌هاست |
+
+## ۹. Stack و نسخه‌ها
+
+| مورد | نسخه | محل |
+|---|---|---|
+| Android Gradle Plugin | 8.5.0 | `build.gradle.kts` |
+| Kotlin plugin (کدی به Kotlin نیست) | 1.9.24 | `build.gradle.kts` |
+| Gradle استفاده‌شده | 9.1.0 | نصب محلی |
+| compileSdk / targetSdk / minSdk | 34 / 34 / 24 | `app/build.gradle.kts` |
+| buildTools | 35.0.0 | `app/build.gradle.kts` |
+| androidx core-ktx / appcompat (فعلاً استفاده نمی‌شوند) | 1.13.1 / 1.7.0 | `app/build.gradle.kts` |
+| JUnit (فقط تست) | 4.13.2 | `app/build.gradle.kts` |
+
+## ۱۰. ساختار پوشه‌ها
+
+```
+app/src/main/java/com/fantasy/snake/
+  MainActivity.java   ترکیب view ها و اتصال رشته‌ها
+  game/               قواعد؛ بدون import اندروید
+  scene/              دوربین، مسیر بدن، چیدمان صحنه، ذرات؛ بدون import اندروید
+  render/             OpenGL: shader، mesh، renderer
+  ui/                 HUD، دکمه‌ها، انتخاب پیکربندی EGL
+  audio/              پخش صدا با SoundPool
+app/src/main/assets/  models/*.mesh و shaders/*.vert|frag
+app/src/main/res/raw/ صداها (WAV)
+app/src/test/         تست‌های JVM
+tools/                blender/، audio/، android/ و gradle/
+deploy-android.bat    build و نصب روی گوشی
+Resource/             فایل .blend (در git نیست)
+```
+
+جهت وابستگی: `ui` و `render` ← `scene` ← `game`. دو پوشه‌ی `scene` و `game` عمداً Java خالص‌اند تا بدون گوشی تست شوند.
+
+## ۱۱. الگوی هر لایه
+
+### ۱۱-۱. منطق (`game/`)
+- حالت فقط در `SnakeGame` است (`READY`، `PLAYING`، `PAUSED`، `GAME_OVER`) و با `update(seconds)` جلو می‌رود؛ خروجی آن `List<GameEvent>` است.
+- خانه‌ها **بازنشده** (unwrapped) نگه داشته می‌شوند و برای برخورد با `Cell.wrapped` تبدیل می‌شوند؛ به این دلیل میان‌یابی و دوربین هنگام عبور از لبه پرش ندارند.
+- تصادف فقط از `Random` تزریق‌شده می‌آید تا تست تکرارپذیر باشد.
+
+### ۱۱-۲. صحنه (`scene/`)
+- در `PAUSED` زمان جلوه‌ها صفر می‌شود ولی دوربین به‌روز می‌ماند تا تغییر نما کار کند؛ `MainActivity.onPause` بازی را متوقف می‌کند.
+- مسیر یک فریم: `GameSession.update` ← `SnakeGame.update` ← `BodyPath.update` ← `CameraRig.update` ← `SceneComposer.compose`.
+- `SceneComposer` سه `DrawList` می‌سازد: `solids` (نوردیده)، `decals` (شفافیت معمولی) و `glows` (افزایشی). آیتم‌ها بازاستفاده می‌شوند تا هر فریم زباله‌ی حافظه ساخته نشود.
+- جهان دوره‌ای است: هر شیء پیش از رسم با `CameraRig.wrapX/wrapZ` به نزدیک‌ترین تکرار مرکز دید برده می‌شود.
+- `BodyPath` پیچ‌ها را گرد می‌کند و موج مارپیچ را بر حسب مسافت طی‌شده می‌دهد؛ موج به زمین چسبیده است.
+- گذار بین دو نما روی زاویه، فاصله و هدف میان‌یابی می‌شود (نه روی مختصات چشم) تا دوربین هیچ‌وقت عمودی و تبهگن نشود.
+
+### ۱۱-۳. رسم (`render/`)
+- ترتیب رسم: آسمان (بدون depth) ← زمین ← `solids` ← `decals` ← `glows` ← ذرات.
+- مختصات مدل: `-Z` جلو، `+Y` بالا، یک واحد = یک خانه.
+- قالب `.mesh` (little-endian): `"SMSH"`، `uint16` نسخه، `uint16` رزرو، `uint32` تعداد رأس، `uint32` تعداد index؛ هر رأس ۲۸ بایت (موقعیت، نرمال، رنگ RGBA)؛ index از نوع `uint16`.
+- **آلفای رنگ رأس** شفافیت نیست؛ سهم رنگ متغیر (`tint`) است. به همین دلیل بدن رنگ عوض می‌کند ولی چشم و شاخ ثابت می‌مانند.
+
+### ۱۱-۴. UI و رشته‌ها
+- همه‌ی حالت بازی فقط روی رشته‌ی GL تغییر می‌کند؛ UI ورودی را با `GLSurfaceView.queueEvent` می‌فرستد.
+- رشته‌ی GL برای UI یک `HudState` تغییرناپذیر می‌فرستد.
+- چیدمان ریشه `LTR` است چون دکمه‌های چپ و راست فیزیکی‌اند.
+
+### ۱۱-۵. افزودن یک مدل تازه
+۱. تابع سازنده را در `make_models.py` بنویسید و به `MODELS` اضافه کنید.
+۲. اسکریپت را اجرا کنید:
+
+```
+blender -b --factory-startup -P tools/blender/make_models.py -- app/src/main/assets/models Resource/blender/snake_models.blend preview.png
+```
+
+۳. مقدار `{X}("{file}")` را به `MeshId` اضافه کنید و آن را در `SceneComposer` رسم کنید. `MeshDataTest` فایل تازه را خودکار بررسی می‌کند.
+
+**Files:** `scene/MeshId.java` · `scene/MeshData.java` · `tools/blender/make_models.py`
+
+### ۱۱-۶. صدا
+- تصمیم «چه صدایی، کِی» در `scene/SoundCues` است (Java خالص و تست‌شده)؛ `audio/GameAudio` فقط اجرا می‌کند و فقط از رشته‌ی UI صدا زده می‌شود.
+- همه‌چیز با `SoundPool` پخش می‌شود؛ موسیقی با `loop = -1`. هر فایل باید 16-bit mono و بازشده‌اش کمتر از ۱ مگابایت باشد.
+- موسیقی فقط وقتی پخش می‌شود که خواسته شده، بارگذاری شده، صدا وصل و برنامه جلوی کاربر باشد.
+- افزودن صدا: تابع سازنده در `make_sounds.py` ← مقدار تازه در `SoundCues.Sound` ← بارگذاری در `GameAudio`.
+
+**Files:** `scene/SoundCues.java` · `audio/GameAudio.java` · `tools/audio/make_sounds.py`
+
+## ۱۲. قرارداد API
+ندارد.
+
+## ۱۳. امنیت
+برنامه هیچ مجوز اندرویدی و دسترسی شبکه ندارد و داده‌ی شخصی جمع نمی‌کند.
+
+## ۱۴. داده
+SharedPreferences با نام `snake`: کلید `best_score` (امتیاز) و `muted` (قطع صدا).
+
+## ۱۵. Cross-cutting
+- **زبان:** `res/values/strings.xml` (انگلیسی) و `res/values-fa/strings.xml`؛ اعداد با `NumberFormat` زبان گوشی.
+- **دسترس‌پذیری:** دکمه‌ها `contentDescription` دارند؛ اگر انیمیشن‌های سیستم خاموش باشند لرزش دوربین حذف می‌شود.
+- **لبه‌ی صاف:** MSAA ×4 با fallback.
+
+## ۱۶. پیکربندی
+تنظیمات کاربر وجود ندارد؛ اعداد قابل تنظیم ثابت‌های کلاس‌اند:
+
+| موضوع | محل |
+|---|---|
+| اندازه‌ی برد، سرعت، جایزه | `game/SnakeGame.java` |
+| زاویه و فاصله‌ی دوربین‌ها | `scene/CameraRig.java` |
+| دامنه و طول موج مارپیچ | `scene/BodyPath.java` |
+
+## ۱۷. راه‌اندازی
+`MainActivity.onCreate`: خواندن رکورد ← ساخت `GameSession` ← `GLSurfaceView` (نسخه‌ی ES و EGL پیش از `setRenderer`) ← افزودن HUD و دکمه‌ها. منابع GPU در `onSurfaceCreated` ساخته می‌شوند.
+
+## ۱۸. تست
+
+```
+gradle :app:testDebugUnitTest
+```
+
+۴۳ تست JVM برای قواعد، مسیر بدن، دوربین، ماتریس‌ها، فایل‌های مدل و صدا، انتخاب صدا و معنای ورودی‌ها. نام‌گذاری: `subject_expectedBehaviour`. رسم OpenGL و لایه‌ی UI تست خودکار ندارند (§۲۲).
+
+## ۱۹. Build و استقرار
+
+راه معمول دوبار کلیک روی `deploy-android.bat` است. برای اجرای دستی در PowerShell (اگر Gradle در PATH است):
+
+```
+$env:ANDROID_HOME = 'C:\Android\Sdk'
+gradle -I tools/gradle/mirror.init.gradle :app:assembleDebug
+```
+
+- خطای `Unable to establish loopback connection` در Java: متغیر `JAVA_TOOL_OPTIONS` را روی `-Djdk.net.unixdomain.tmpdir=<یک پوشه‌ی کوتاه موجود>` بگذارید.
+- نسخه‌ی قابل نصب در `Release/APK/` نگه داشته می‌شود و با کلید debug امضا شده است؛ برای انتشار کلید release لازم است.
+
+## ۲۰. موجودیت‌های پایه
+ندارد.
+
+## ۲۱. تفاوت‌های عمدی
+
+| تفاوت | دلیل | فایل |
+|---|---|---|
+| سورس در ریشه است نه پوشه‌ی `Android/` | ساختار پروژه‌ی موجود | `app/` |
+| Java و OpenGL ES خام، بدون موتور بازی | پروژه Java بود و وابستگی تازه اضافه نشد | `render/` |
+| `Mat4` اختصاصی به‌جای `android.opengl.Matrix` | تست روی JVM | `scene/Mat4.java` |
+
+## ۲۲. شکاف‌های شناخته‌شده
+
+| شکاف | اثر | راه‌حل پیشنهادی |
+|---|---|---|
+| هنوز روی گوشی یا شبیه‌ساز اجرا نشده | حس کنترل، کارایی و ظاهر HUD تأیید نشده | نصب APK و آزمون دستی |
+| صداها شنیده و روی گوشی آزموده نشده‌اند | بلندی و حلقه‌ی موسیقی تأیید نشده | آزمون روی گوشی |
+| Gradle wrapper ندارد | Gradle 9.1 باید روی سیستم باشد | افزودن wrapper |
+| `targetSdk` برابر 34 و دو کتابخانه‌ی قدیمی بی‌استفاده | هشدار lint | به‌روزرسانی جداگانه |
+
+## ۲۳. تاریخچه‌ی تغییرات مهم
+
+| تاریخ | تغییر | breaking؟ |
+|---|---|---|
+| 2026-12-25 | افزودن توقف و `deploy-android.bat` | خیر |
+| 2026-12-25 | افزودن صدا و دکمه‌ی قطع و وصل | خیر |
+| 2026-12-25 | رسم دوبعدی `Canvas` با بازی سه‌بعدی، دو نما و مدل‌های Blender جایگزین شد | خیر (فقط داده‌ی محلی) |

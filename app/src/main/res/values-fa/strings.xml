@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">Fantasy Snake</string>
+    <string name="hud_score">امتیاز: %1$s</string>
+    <string name="hud_best">رکورد: %1$s</string>
+    <string name="hud_bonus">سیب طلایی</string>
+    <string name="hud_ready_title">برای شروع بزنید</string>
+    <string name="hud_ready_hint_chase">برای پیچیدن سمت چپ یا راست صفحه را بزنید</string>
+    <string name="hud_ready_hint_top">انگشت را بکشید یا از فلش‌ها استفاده کنید</string>
+    <string name="hud_game_over">باختید</string>
+    <string name="hud_new_best">رکورد تازه!</string>
+    <string name="hud_restart">برای بازی دوباره بزنید</string>
+    <string name="view_label_top">بالا</string>
+    <string name="view_label_chase">3D</string>
+    <string name="view_to_top">رفتن به نمای از بالا</string>
+    <string name="view_to_chase">رفتن به نمای سوم‌شخص</string>
+    <string name="hud_paused">توقف</string>
+    <string name="hud_resume_hint">برای ادامه بزنید</string>
+    <string name="pause_game">توقف بازی</string>
+    <string name="resume_game">ادامه‌ی بازی</string>
+    <string name="sound_on">وصل کردن صدا</string>
+    <string name="sound_off">قطع کردن صدا</string>
+    <string name="turn_left">پیچیدن به چپ</string>
+    <string name="turn_right">پیچیدن به راست</string>
+    <string name="move_up">حرکت به بالا</string>
+    <string name="move_down">حرکت به پایین</string>
+    <string name="move_left">حرکت به چپ</string>
+    <string name="move_right">حرکت به راست</string>
+</resources>

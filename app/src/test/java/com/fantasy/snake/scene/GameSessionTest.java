@@ -1,0 +1,134 @@
+package com.fantasy.snake.scene;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import com.fantasy.snake.game.Direction;
+import com.fantasy.snake.game.SnakeGame;
+
+import java.util.Random;
+
+import org.junit.Test;
+
+public class GameSessionTest {
+    private static final float ASPECT = 0.46f;
+    private final GameSession session = new GameSession(new Random(1), 0);
+
+    @Test
+    public void tapWhileReady_startsWithoutTurning() {
+        session.tap(true);
+        run(0.05f);
+        assertEquals(SnakeGame.State.PLAYING, session.game().state());
+        assertEquals(Direction.UP, session.game().direction());
+    }
+
+    @Test
+    public void chaseView_turnsRelativeToTheSnakeAndIgnoresVerticalSwipes() {
+        session.tap(true);
+        run(0.05f);
+        session.swipe(Direction.DOWN);
+        session.swipe(Direction.RIGHT);
+        run(0.25f);
+        assertEquals(Direction.RIGHT, session.game().direction());
+        session.swipe(Direction.RIGHT);
+        run(0.25f);
+        assertEquals("right of east is south", Direction.DOWN, session.game().direction());
+    }
+
+    @Test
+    public void topView_swipeIsAnAbsoluteDirectionAndTapDoesNothing() {
+        session.toggleView();
+        session.tap(false);
+        run(0.05f);
+        session.tap(false);
+        session.swipe(Direction.LEFT);
+        run(0.25f);
+        assertEquals(Direction.LEFT, session.game().direction());
+        session.swipe(Direction.DOWN);
+        run(0.25f);
+        assertEquals(Direction.DOWN, session.game().direction());
+    }
+
+    @Test
+    public void gameOver_restartsOnlyAfterTheShortDelay() {
+        die();
+        session.tap(true);
+        assertEquals(SnakeGame.State.GAME_OVER, session.game().state());
+        assertFalse(session.hud().showGameOver);
+
+        run(GameSession.GAME_OVER_DELAY + 0.1f);
+        assertTrue(session.hud().showGameOver);
+        session.tap(true);
+        assertEquals(SnakeGame.State.PLAYING, session.game().state());
+        assertEquals(SnakeGame.START_LENGTH, session.game().body().size());
+    }
+
+    @Test
+    public void eating_updatesTheBestScoreAndTheHud() {
+        session.tap(true);
+        run(1.4f);
+        HudState hud = session.hud();
+        assertEquals(1, hud.score);
+        assertEquals(1, hud.best);
+        assertTrue(hud.newBest);
+        assertEquals((SnakeGame.START_LENGTH + 1) * 2, hud.snake.length);
+    }
+
+    @Test
+    public void scene_containsHeadTailFoodAndShadows() {
+        run(0.1f);
+        DrawList solids = session.scene().solids;
+        int heads = 0, tails = 0, foods = 0;
+        for (int i = 0; i < solids.size(); i++) {
+            MeshId mesh = solids.get(i).mesh;
+            if (mesh == MeshId.SNAKE_HEAD) heads++;
+            if (mesh == MeshId.SNAKE_TAIL) tails++;
+            if (mesh == MeshId.FOOD_APPLE) foods++;
+        }
+        assertEquals(1, heads);
+        assertEquals(1, tails);
+        assertEquals(1, foods);
+        assertTrue(session.scene().decals.size() > 0);
+        assertTrue(session.scene().glows.size() > 0);
+    }
+
+    @Test
+    public void whilePaused_anyInputOnlyResumes() {
+        session.tap(true);
+        run(0.05f);
+        session.togglePause();
+        float frozen = session.time();
+        run(0.5f);
+        assertEquals("effects stand still", frozen, session.time(), 0f);
+
+        session.swipe(Direction.LEFT);
+        run(0.3f);
+
+        assertEquals(SnakeGame.State.PLAYING, session.game().state());
+        assertEquals("the resuming swipe did not turn", Direction.UP, session.game().direction());
+    }
+
+    @Test
+    public void togglePause_switchesBothWays() {
+        session.tap(true);
+        session.togglePause();
+        assertEquals(SnakeGame.State.PAUSED, session.hud().state);
+        session.togglePause();
+        assertEquals(SnakeGame.State.PLAYING, session.hud().state);
+    }
+
+    private void die() {
+        session.tap(true);
+        run(0.05f);
+        for (int i = 0; i < 3; i++) {
+            session.turnRight();
+            run(0.2f);
+        }
+        assertEquals(SnakeGame.State.GAME_OVER, session.game().state());
+    }
+
+    private void run(float seconds) {
+        for (float passed = 0f; passed < seconds - 1e-4f; passed += 0.01f) session.update(0.01f, ASPECT);
+    }
+}
