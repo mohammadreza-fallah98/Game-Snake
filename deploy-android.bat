@@ -5,7 +5,7 @@ rem Build the APK into Release\APK\ and, if a phone is connected with USB debugg
 rem The version is versionName in app\build.gradle.kts. Needs a JDK 17+, Gradle 9.1 and the Android SDK.
 rem The APK is signed with the debug key: it is for testing, not for publishing.
 
-set "PACKAGE=com.fantasy.snake"
+set "PACKAGE=com.asra.marestan"
 set "NAME=fantasy-snake"
 cd /d "%~dp0" || goto :fail
 set "OUT=%CD%\Release\APK"

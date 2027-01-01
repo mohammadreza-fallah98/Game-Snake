@@ -193,6 +193,8 @@ SharedPreferences با نام `snake`: `best_score_1` تا `best_score_5` (رک�
 - **دسترس‌پذیری:** دکمه‌ها `contentDescription` دارند؛ اگر انیمیشن‌های سیستم خاموش باشند لرزش دوربین حذف می‌شود.
 - **لبه‌ی صاف:** MSAA ×4 با fallback.
 
+شناسه نصب و انتشار اندروید در app/build.gradle.kts برابر com.asra.marestan است. namespace کد Java همچنان com.fantasy.snake است.
+
 ## ۱۶. پیکربندی
 تنظیمات کاربر وجود ندارد؛ اعداد قابل تنظیم ثابت‌های کلاس‌اند:
 

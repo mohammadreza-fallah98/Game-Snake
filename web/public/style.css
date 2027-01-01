@@ -1,0 +1,21 @@
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#101322;color:#f4e9d1}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#30355b,#101322 65%)}
+main{width:min(100%,960px);margin:auto;padding:16px}
+header,.hud,.controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1,h2,p{margin:0}header p,.overlay p,details p{color:#c7c5dd;line-height:1.9}
+header{padding:8px 0 16px}
+button,select{font:inherit;border:1px solid #625a83;border-radius:12px;background:#272641;color:#fff4db;min-height:44px;padding:8px 16px}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:2px solid #ffdc80;outline-offset:3px}
+.hud{padding:12px;background:#22233a;border-radius:12px 12px 0 0}
+.hud b{color:#ffdc80}
+.board{position:relative;overflow:hidden;border:1px solid #625a83;border-radius:0 0 16px 16px}
+canvas{display:block;width:100%;height:min(64vh,560px);min-height:300px;touch-action:none}
+.overlay{position:absolute;inset:0;background:#101322b8;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:16px;padding:20px}
+.overlay[hidden]{display:none}
+.overlay button{background:#ffcf72;color:#201527;font-weight:bold}
+.controls{justify-content:center;direction:ltr;margin:16px 0}
+.controls button{min-width:52px}
+details{padding:16px;background:#22233a;border-radius:12px}
+summary{cursor:pointer}label{display:inline-flex;gap:8px;align-items:center;margin:12px 0 8px}

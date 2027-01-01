@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Fantasy Snake</string>
+    <string name="app_name">Marestan</string>
     <string name="hud_score">Score: %1$s</string>
     <string name="hud_best">Best: %1$s</string>
     <string name="hud_bonus">Golden apple</string>

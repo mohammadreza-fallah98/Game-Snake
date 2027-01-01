@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>مارستان | بازی مار فانتزی</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div><h1>مارستان</h1><p>بازی مار فانتزی</p></div>
+      <button id="view">تغییر نما</button>
+    </header>
+    <div class="hud" aria-live="polite">
+      <span>مرحله <b id="stage">۱</b></span>
+      <span>امتیاز <b id="score">۰</b></span>
+      <span>طول <b id="length">۵</b></span>
+      <span>زمان <b id="time">۵:۰۰</b></span>
+    </div>
+    <div class="board">
+      <canvas id="game" aria-label="زمین بازی مار"></canvas>
+      <div id="overlay" class="overlay">
+        <h2 id="message">آماده‌ای؟</h2>
+        <p id="hint">خوراکی‌ها را بگیر و از برخورد با بدنت دوری کن.</p>
+        <button id="action">شروع بازی</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="left" aria-label="چپ">◀</button>
+      <button id="up" aria-label="بالا">▲</button>
+      <button id="down" aria-label="پایین">▼</button>
+      <button id="right" aria-label="راست">▶</button>
+      <button id="pause">توقف</button>
+    </div>
+    <details>
+      <summary>تنظیمات و راهنما</summary>
+      <label>سطح سختی
+        <select id="difficulty">
+          <option value="1">خیلی آسان</option><option value="2">آسان</option>
+          <option value="3" selected>معمولی</option><option value="4">سخت</option><option value="5">حرفه‌ای</option>
+        </select>
+      </label>
+      <label>مرحله
+        <select id="stageSelect"></select>
+      </label>
+      <p>با کلیدهای جهت یا کشیدن انگشت مسیر مار را عوض کن. در نمای سوم‌شخص از چپ و راست استفاده کن. شیشه‌های رنگی قدرت موقت می‌دهند.</p>
+    </details>
+  </main>
+  <script src="game.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

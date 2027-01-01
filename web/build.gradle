@@ -1,0 +1,34 @@
+plugins {
+    id 'java'
+    id 'org.teavm' version '0.15.0'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation teavm.libs.jsoApis
+}
+
+sourceSets.main.java {
+    srcDir '../app/src/main/java'
+    include 'com/fantasy/snake/game/**'
+    include 'com/fantasy/snake/web/**'
+}
+
+teavm {
+    all {
+        mainClass = 'com.fantasy.snake.web.WebGame'
+    }
+    js {
+        targetFileName = 'game.js'
+    }
+}
+
+tasks.register('webSite', Copy) {
+    dependsOn tasks.named('generateJavaScript')
+    from 'public'
+    from layout.buildDirectory.dir('generated/teavm/js')
+    into layout.buildDirectory.dir('site')
+}

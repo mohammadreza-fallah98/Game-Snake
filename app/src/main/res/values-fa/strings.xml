@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Fantasy Snake</string>
+    <string name="app_name">مارستان</string>
     <string name="hud_score">امتیاز: %1$s</string>
     <string name="hud_best">رکورد: %1$s</string>
     <string name="hud_bonus">سیب طلایی</string>

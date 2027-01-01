@@ -9,7 +9,7 @@ android {
     buildToolsVersion = "35.0.0"
 
     defaultConfig {
-        applicationId = "com.fantasy.snake"
+        applicationId = "com.asra.marestan"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
