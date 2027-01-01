@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="web_failed">The game could not start. Use a browser with WebGL turned on.</string>
+    <string name="web_moves_about">Touch: swipe or use the buttons. Keyboard: arrows or WASD to steer, Space to pause, C to change the view, M for sound.</string>
+</resources>

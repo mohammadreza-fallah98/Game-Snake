@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="web_failed">بازی اجرا نشد. از مرورگری استفاده کنید که WebGL در آن روشن است.</string>
+    <string name="web_moves_about">لمس: انگشت را بکشید یا از دکمه‌ها استفاده کنید. صفحه‌کلید: جهت‌ها یا WASD برای هدایت، Space برای توقف، C برای تغییر نما و M برای صدا.</string>
+</resources>

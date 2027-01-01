@@ -1,6 +1,6 @@
 # Fantasy Snake / Android — معماری فنی
 
-> آخرین به‌روزرسانی: 2026-12-27 · استک: Android (Java) + OpenGL ES 2.0 + Blender
+> آخرین به‌روزرسانی: 2027-01-01 · استک: Android (Java) + OpenGL ES 2.0 + Blender
 
 ## فهرست
 ۰-الف نمودار · ۰-ب پورت‌ها · ۰-ج فایل‌های build · ۹ Stack · ۱۰ پوشه‌ها · ۱۱ الگوها · ۱۲ API · ۱۳ امنیت · ۱۴ داده · ۱۵ Cross-cutting · ۱۶ پیکربندی · ۱۷ راه‌اندازی · ۱۸ تست · ۱۹ Build · ۲۰ موجودیت‌های پایه · ۲۱ تفاوت‌ها · ۲۲ شکاف‌ها · ۲۳ تاریخچه
@@ -26,28 +26,32 @@ flowchart LR
         BL["Blender<br/>tools/blender/make_models.py"]
         SND["Python<br/>tools/audio/make_sounds.py"]
     end
+    CORE["game و scene<br/>منطق و صحنه (Java خالص، مشترک)"]
+    AS["مدل، shader، صدا، متن و تصویر<br/>app/src/main"]
     subgraph APP["اپ اندروید (بدون پورت و شبکه)"]
-        UI["رشته‌ی UI<br/>HudView و دکمه‌ها"]
-        GL["رشته‌ی GL<br/>GameRenderer"]
-        CORE["GameSession<br/>منطق و صحنه (Java خالص)"]
-        AS["assets<br/>مدل و shader"]
-        AU["GameAudio<br/>SoundPool و res/raw"]
+        AND["رسم، دکمه‌ها و صدای اندروید"]
+        PREF[("SharedPreferences")]
     end
-    PREF[("SharedPreferences")]
+    subgraph WEB["نسخه‌ی وب در مرورگر"]
+        JS["رسم WebGL، دکمه‌ها و صدای وب"]
+        LS[("localStorage")]
+    end
+    SRV["وب‌سرور فایل ثابت<br/>jwebserver :8080"]
 
     BL -->|"فایل‌های .mesh"| AS
-    UI -->|"ورودی با queueEvent"| CORE
-    GL -->|"update و compose"| CORE
-    GL -->|"بارگذاری"| AS
-    GL -->|"HudState"| UI
-    UI -->|"ذخیره‌ی رکورد"| PREF
-    SND -->|"فایل‌های WAV"| AU
-    UI -->|"پخش صدا"| AU
+    SND -->|"فایل‌های WAV"| AS
+    AND -->|"ورودی و به‌روزرسانی"| CORE
+    JS -->|"ورودی و به‌روزرسانی"| CORE
+    AND -->|"خواندن"| AS
+    SRV -->|"ارسال فایل‌ها با HTTP"| JS
+    AS -->|"کپی هنگام build"| SRV
+    AND -->|"ذخیره‌ی رکورد"| PREF
+    JS -->|"ذخیره‌ی رکورد"| LS
 
     class BL,SND client
-    class UI,GL,CORE,AS,AU app
-    class PREF data
-    style CORE stroke:#1d4ed8,stroke-width:4px
+    class CORE,AS,AND,JS,SRV app
+    class PREF,LS data
+    style AND stroke:#1d4ed8,stroke-width:4px
 ```
 
 ## ۰-ب. پورت‌ها و نحوه‌ی بالا آمدن
@@ -63,6 +67,7 @@ flowchart LR
 | `settings.gradle.kts` · `build.gradle.kts` · `app/build.gradle.kts` | تعریف build اندروید | task مثل `:app:assembleDebug` | `app/build/outputs/apk/` | Gradle wrapper ندارد؛ Gradle نصب‌شده لازم است |
 | `tools/gradle/mirror.init.gradle` | مخزن Google را از mirror هم می‌خواند | آرگومان `-I` به Gradle | — | فقط وقتی `dl.google.com` جواب نمی‌دهد |
 | `deploy-android.bat` | نسخه را از `versionName` می‌خواند، SDK و JDK و Gradle را پیدا می‌کند، APK می‌سازد و در `Release/APK/` ذخیره می‌کند؛ اگر گوشی وصل باشد نصب و اجرا می‌کند | ندارد (دوبار کلیک) | `Release/APK/fantasy-snake-debug-<تاریخ>-<نسخه>.apk` | با کلید debug امضا می‌شود و برای انتشار نیست؛ چیزی را از گوشی حذف نمی‌کند |
+| `run-web.bat` | نسخه‌ی وب را می‌سازد و اجرا می‌کند (`ARCHITECTURE_Web.md`) | `build` (اختیاری) | `Release/Web/` | برنامه‌ی اندروید را تغییر نمی‌دهد |
 | `tools/android/find_sdk.ps1` | پوشه‌ی Android SDK را پیدا می‌کند: `ANDROID_HOME`، `local.properties`، `fallah.config.json`، مسیر پیش‌فرض | ندارد | مسیر SDK | کمکی `deploy-android.bat` |
 | `tools/icon/make_icons.py` | آیکون‌های برنامه (معمولی، گرد، adaptive)، لوگوی داخل بازی و دو تصویر صفحه‌ی شروع را می‌سازد؛ به Pillow نیاز دارد | `Resource/logo.jpg` (مربع بدون قاب: آیکون و لوگو) و `Resource/logo main.jpg` (مربع قاب‌دار: صفحه‌ی شروع) | `res/mipmap-*` و `res/drawable-nodpi/` (`logo`، `splash_logo`، `splash_back`) | `Resource/` در `.gitignore` است؛ خروجی‌ها commit می‌شوند |
 | `tools/audio/make_sounds.py` | همه‌ی صداها را می‌سازد | پوشه‌ی خروجی (اختیاری) | `res/raw/*.wav` | صداها را دستی ویرایش نکنید |
@@ -249,6 +254,7 @@ gradle -I tools/gradle/mirror.init.gradle :app:assembleDebug
 
 | تاریخ | تغییر | breaking؟ |
 |---|---|---|
+| 2027-01-01 | نسخه‌ی وب کنار اندروید؛ پوشه‌های `game/` و `scene/` مشترک شدند و نباید import اندروید بگیرند | خیر |
 | 2026-12-27 | آیکون و لوگو از تصویر بدون قاب؛ صفحه‌ی شروع با مربع قاب‌دار روی پس‌زمینه‌ی مات | خیر |
 | 2026-12-25 | آیکون و لوگوی اختصاصی برنامه | خیر |
 | 2026-12-25 | انتخاب زبان در برنامه و گورکن عسل‌خوار | خیر |

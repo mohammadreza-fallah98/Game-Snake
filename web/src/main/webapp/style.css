@@ -1,0 +1,47 @@
+:root { --unit: 1px; --ring: #6fe3ffb3; --panel: #23114a; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0620; color: #fff;
+    font-family: Vazirmatn, Tahoma, system-ui, sans-serif; }
+body::before { content: ""; position: fixed; inset: -20px; background: url(img/splash_back.webp) center / cover;
+    opacity: .6; }
+/* زمین بازی عمودی است؛ روی صفحه‌ی پهن وسط می‌ایستد */
+#board { position: relative; margin: 0 auto; width: min(100vw, 66vh); height: 100vh; height: 100dvh; overflow: hidden;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@media (max-aspect-ratio: 3/4) { #board { width: 100vw; } }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { touch-action: none; }
+.round { position: absolute; width: calc(var(--size) * var(--unit)); height: calc(var(--size) * var(--unit)); padding: 0;
+    border: 2px solid var(--ring); border-radius: 50%; background: #23114a8c; color: #fff; cursor: pointer;
+    touch-action: none; -webkit-tap-highlight-color: transparent; }
+.round:active, .round:focus-visible { background: #6a3fc0cc; }
+.round svg { width: 100%; height: 100%; display: block; }
+#view { --size: 64; top: calc(20 * var(--unit)); right: calc(16 * var(--unit)); }
+#sound { --size: 48; top: calc(28 * var(--unit)); right: calc(90 * var(--unit)); }
+#pause { --size: 48; top: calc(28 * var(--unit)); right: calc(146 * var(--unit)); }
+#settings { --size: 48; top: calc(94 * var(--unit)); right: calc(24 * var(--unit)); }
+#turnLeft, #turnRight { --size: 80; bottom: calc(28 * var(--unit)); }
+#turnLeft { left: calc(20 * var(--unit)); }
+#turnRight { right: calc(20 * var(--unit)); }
+.top { --size: 54; --shift: 0; bottom: calc(8 * var(--unit));
+    left: calc(50% + (var(--shift) - var(--size) / 2) * var(--unit)); }
+#up { bottom: calc(66 * var(--unit)); }
+#left { --shift: -62; }
+#right { --shift: 62; }
+#splash { position: absolute; inset: 0; transition: opacity .25s; }
+#splash img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#splash .back { object-fit: cover; }
+#splash .front { object-fit: contain; }
+#failure { position: absolute; top: 40%; left: 16px; right: 16px; padding: 16px; background: var(--panel);
+    border-radius: 12px; text-align: center; line-height: 1.8; }
+dialog { width: min(420px, 92vw); max-height: 86vh; padding: 0; border: 1px solid var(--ring); border-radius: 16px;
+    background: var(--panel); color: #fff; }
+dialog::backdrop { background: #0a0418b3; }
+dialog form { display: flex; flex-direction: column; gap: 8px; padding: 20px; }
+dialog h1 { margin: 0; font-size: 20px; }
+dialog h2 { margin: 12px 0 0; font-size: 17px; }
+dialog p { margin: 0; font-size: 14px; line-height: 1.7; white-space: pre-line; }
+dialog select, dialog button.close { min-height: 48px; padding: 0 12px; border: 1px solid var(--ring); border-radius: 10px;
+    background: #160a32; color: #fff; font: inherit; }
+dialog label.choice { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+dialog button.close { position: sticky; bottom: 12px; cursor: pointer; }

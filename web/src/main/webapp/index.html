@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#160a32">
+    <title>Fantasy Snake</title>
+    <link rel="icon" href="img/logo.webp">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="board">
+    <canvas id="scene"></canvas>
+    <canvas id="hud"></canvas>
+    <div id="controls" dir="ltr">
+        <button id="view" class="round"></button>
+        <button id="sound" class="round"></button>
+        <button id="pause" class="round" hidden></button>
+        <button id="settings" class="round"></button>
+        <button id="turnLeft" class="round chase arrow"></button>
+        <button id="turnRight" class="round chase arrow"></button>
+        <button id="up" class="round top arrow" hidden></button>
+        <button id="left" class="round top arrow" hidden></button>
+        <button id="down" class="round top arrow" hidden></button>
+        <button id="right" class="round top arrow" hidden></button>
+    </div>
+    <div id="splash">
+        <img class="back" src="img/splash_back.webp" alt="">
+        <img class="front" src="img/splash_logo.webp" alt="Fantasy Snake">
+    </div>
+    <p id="failure" role="alert" hidden></p>
+</main>
+<dialog id="options"></dialog>
+<img id="logo" src="img/logo.webp" alt="" hidden>
+<script src="shell.js"></script>
+<script src="game.js"></script>
+<script>shell.start();</script>
+</body>
+</html>
