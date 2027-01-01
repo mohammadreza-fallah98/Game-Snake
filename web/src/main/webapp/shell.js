@@ -12,6 +12,7 @@ var shell = (() => {
     let act = () => {};
     let shown = '';
     let chaseView = true;
+    let ready = false;
     const api = {width: 0, height: 0, scale: 1};
 
     const text = key => assets.strings[lang][key];
@@ -170,6 +171,8 @@ var shell = (() => {
             sound.load();
             main();
             input();
+            ready = true;
+            api.connectEitaa();
             setTimeout(() => {
                 const splash = element('splash');
                 splash.style.opacity = '0';
@@ -178,6 +181,9 @@ var shell = (() => {
         }).catch(fail);
     };
     api.connect = handler => { act = handler; };
+    api.connectEitaa = () => {
+        if (ready) eitaa.connect(() => act('pause', 0, ''));
+    };
     api.gl = () => {
         const context = element('scene').getContext('webgl', {alpha: false, antialias: true});
         if (!context) throw new Error('WebGL is not available');
@@ -216,6 +222,7 @@ var shell = (() => {
         document.querySelectorAll('.top').forEach(button => { button.hidden = chase; });
         element('pause').hidden = !pausable;
         element('settings').hidden = playing;
+        eitaa.update(playing);
         describe(playing, paused, muted);
     };
     api.openSettings = (level, stage, unlocked, language, items) => {
@@ -277,11 +284,13 @@ var shell = (() => {
         add('button', text('settings_close')).className = 'close';
         dialog.replaceChildren(form);
         dialog.onclose = () => {
+            eitaa.refresh();
             send('level', Number(form.elements.level.value));
             send('stage', Number(form.elements.stage.value));
             if (form.elements.language.value !== language) send('language', 0, form.elements.language.value);
         };
         dialog.showModal();
+        eitaa.refresh();
     };
     return api;
 })();

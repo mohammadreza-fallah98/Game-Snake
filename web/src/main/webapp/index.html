@@ -7,6 +7,9 @@
     <title>Fantasy Snake</title>
     <link rel="icon" href="img/logo.webp">
     <link rel="stylesheet" href="style.css">
+    <script src="eitaa.js"></script>
+    <!-- async: the game must start even when Eitaa cannot be reached -->
+    <script src="https://developer.eitaa.com/eitaa-web-app.js" async onload="window.shell && shell.connectEitaa()"></script>
 </head>
 <body>
 <main id="board">

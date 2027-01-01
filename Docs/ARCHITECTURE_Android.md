@@ -38,6 +38,8 @@ flowchart LR
     end
     SRV["وب‌سرور فایل ثابت<br/>jwebserver :8080"]
 
+    EIT["ایتا<br/>eitaa-web-app.js و میزبان برنامک"]
+
     BL -->|"فایل‌های .mesh"| AS
     SND -->|"فایل‌های WAV"| AS
     AND -->|"ورودی و به‌روزرسانی"| CORE
@@ -48,7 +50,9 @@ flowchart LR
     AND -->|"ذخیره‌ی رکورد"| PREF
     JS -->|"ذخیره‌ی رکورد"| LS
 
-    class BL,SND client
+    EIT <-->|"رویدادهای برنامک"| JS
+
+    class BL,SND,EIT client
     class CORE,AS,AND,JS,SRV app
     class PREF,LS data
     style AND stroke:#1d4ed8,stroke-width:4px
